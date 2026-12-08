@@ -1,5 +1,7 @@
 // Captures the README screenshots and the keyboard GIF from the built Storybook.
 // Usage: npm run build-storybook && node scripts/capture-media.mjs  (needs ffmpeg for the GIF)
+// Key presses must happen one after another, so awaiting in loops is intended here.
+/* oxlint-disable no-await-in-loop */
 import { execFileSync } from 'node:child_process';
 import { createReadStream, existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
