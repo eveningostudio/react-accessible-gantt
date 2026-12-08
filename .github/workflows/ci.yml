@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Lint, typecheck, test, build, size
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      # Unit (Node), component (Chromium) and story tests, every story checked with axe
+      - run: npm run test:coverage
+      - run: npm run build
+      - name: Bundle size budget
+        run: npm run size
+      - name: Check the published package (publint, Are The Types Wrong)
+        run: npm run check:package
+
+  storybook:
+    name: Build Storybook
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build-storybook
+
+  react-compat:
+    name: Component tests on React ${{ matrix.react }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # Lowest supported peer version and the latest release
+        react: ['18.3.1', 'latest']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save react@${{ matrix.react }} react-dom@${{ matrix.react }}
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run test:browser
