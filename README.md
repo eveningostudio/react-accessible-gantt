@@ -87,7 +87,7 @@ export function ProjectPlan() {
       label="Clinic booking portal plan"
       tasks={tasks}
       zoom="week"
-      onActivate={(task) => openTaskDetails(task.id)}
+      onActivate={(task) => console.log('open', task.id)}
     />
   );
 }
@@ -226,13 +226,16 @@ any assistive technology.
 - 2.1.1 Keyboard: everything works without a mouse; the table view's scroll region is focusable.
 - 2.4.7 Focus visible: a 2px focus ring, drawn around the bar for timeline cells.
 - 2.4.11 Focus not obscured: the focused cell is scrolled clear of the sticky header and columns.
-- 2.5.8 Target size: the expand/collapse control is 24 × 24 px.
+- 2.5.7 Dragging movements: with editing on, every drag has a single-click alternative (the step buttons) and a keyboard one (Alt+arrows).
+- 2.5.8 Target size: the expand/collapse control and the step buttons are 24 × 24 px.
+- 4.1.3 Status messages: date changes are announced through a polite live region, without moving focus.
 - Forced colors: bars, milestones and markers use system colors in Windows High Contrast.
 
 **How it is tested.** axe-core runs on every Storybook story and on the component in
-eight configurations (light, dark, each zoom, table, empty, Italian, after interaction).
-Keyboard behaviour is tested in a real Chromium browser, including scroll position and
-focus. Manual testing with NVDA, JAWS and VoiceOver is on the roadmap.
+ten configurations (light, dark, each zoom, table, empty, Italian, after keyboard
+interaction, with the editing buttons showing). Keyboard, pointer dragging, focus and
+scroll position are tested in a real Chromium browser, and a test keeps the DOM under
+800 nodes at 100,000 rows. Manual testing with NVDA, JAWS and VoiceOver is on the roadmap.
 
 ## Theming
 
@@ -273,8 +276,10 @@ import { Gantt, messagesIt } from 'react-accessible-gantt';
 ```
 
 `messagesEn`, `messagesIt`, `messagesDe`, `messagesFr` and `messagesEs` are included and
-tree-shaken when unused. For another language pass your own `GanttMessages` object, or
-override single strings: `messages={{ taskColumn: 'Commessa' }}`. Dates, percentages
+tree-shaken when unused. For another language spread one of them and replace what you
+need, or override single strings: `messages={{ taskColumn: 'Commessa' }}`. Missing
+strings fall back to English, so new strings added in later versions never break your
+translation. Dates, percentages
 and lists ("A and B") are formatted by `Intl` in the given locale.
 
 ## Bundle size
@@ -314,9 +319,10 @@ npm run storybook
 | `npm run check:package` | publint + Are The Types Wrong                                       |
 | `npm run media`         | Regenerates the README screenshots and GIF (needs ffmpeg)           |
 
-Source layout: pure logic in `src/date.ts`, `tree.ts`, `scale.ts`, `dependencies.ts`
-and `keyboard.ts` (unit tested in Node); rendering in `Chart.tsx` and `TableView.tsx`;
-the public component in `Gantt.tsx`.
+Source layout: pure logic in `src/date.ts`, `tree.ts`, `scale.ts`, `dependencies.ts`,
+`keyboard.ts`, `edit.ts`, `describe.ts` and `locale.ts` (unit tested in Node); rendering
+in `Chart.tsx`, `TableView.tsx` and the `useVirtualWindow` hook; the public component in
+`Gantt.tsx`.
 
 ### Releasing
 
