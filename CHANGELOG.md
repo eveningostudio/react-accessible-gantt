@@ -1,5 +1,11 @@
 # react-accessible-gantt
 
+## 0.1.2
+
+### Patch Changes
+
+- 9895d67: Column headers no longer overlap in Italian and French: data columns are wider, header text wraps, and dates and progress are end-aligned.
+
 ## 0.1.1
 
 ### Patch Changes
