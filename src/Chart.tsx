@@ -148,27 +148,29 @@ export function Chart(props: ChartProps): ReactElement {
   const nodeAt = (row: number): TreeNode | undefined => rows[row]?.node;
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    if (rows.length === 0 || !cellPosition(event.target)) return;
+    const target = cellPosition(event.target);
+    if (rows.length === 0 || !target) return;
+    // Start from the cell that has the key event: browsers skip focus events while the
+    // window is in the background, so the remembered focus can lag behind the DOM.
+    const here = { row: target.row, col: Math.min(target.col, timelineCol) };
+    const hereId = nodeAt(here.row)?.task.id;
+    if (hereId !== focus.id || here.col !== focus.col) setFocus({ id: hereId, col: here.col });
     const scroller = scrollerRef.current;
     const headerHeight = headerRef.current?.offsetHeight ?? 0;
     const visibleRows = scroller
       ? Math.floor((scroller.clientHeight - headerHeight) / rowHeight)
       : 10;
-    const action = gridKeyAction(
-      event,
-      { row: focusRow, col: focusCol },
-      {
-        rowCount: rows.length,
-        colCount: keys.length,
-        pageSize: Math.max(1, visibleRows - 1),
-        isGroup: (row) => (nodeAt(row)?.children.length ?? 0) > 0,
-        isExpanded: (row) => !collapsed.has(nodeAt(row)?.task.id ?? ''),
-        parentRow: (row) => {
-          const parent = nodeAt(row)?.parent;
-          return parent ? indexById.get(parent.task.id) : undefined;
-        },
+    const action = gridKeyAction(event, here, {
+      rowCount: rows.length,
+      colCount: keys.length,
+      pageSize: Math.max(1, visibleRows - 1),
+      isGroup: (row) => (nodeAt(row)?.children.length ?? 0) > 0,
+      isExpanded: (row) => !collapsed.has(nodeAt(row)?.task.id ?? ''),
+      parentRow: (row) => {
+        const parent = nodeAt(row)?.parent;
+        return parent ? indexById.get(parent.task.id) : undefined;
       },
-    );
+    });
     if (!action) return;
     event.preventDefault();
     if (action.type === 'move') {

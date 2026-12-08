@@ -256,6 +256,16 @@ describe('keyboard', () => {
     const view = scroller.getBoundingClientRect();
     expect(box.right).toBeLessThanOrEqual(view.right);
   });
+  it('moves from the cell that gets the key, even if no focus event told the chart', async () => {
+    // Background windows get no focus events: navigation must not start from a stale row.
+    const { user } = renderGantt();
+    await user.tab();
+    const ux = screen.getByRole('rowheader', { name: 'UX and wireframes' });
+    await act(async () => {
+      ux.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    });
+    expect(screen.getByRole('rowheader', { name: 'Design sign-off' })).toHaveFocus();
+  });
 });
 
 describe('pointer', () => {
