@@ -1,0 +1,10 @@
+node_modules/
+dist/
+storybook-static/
+coverage/
+*.tsbuildinfo
+*.log
+.DS_Store
+.vitest-attachments/
+__screenshots__/
+test-results/
