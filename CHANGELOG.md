@@ -5,6 +5,9 @@
 ### Patch Changes
 
 - 9895d67: Column headers no longer overlap in Italian and French: data columns are wider, header text wraps, and dates and progress are end-aligned.
+- Date ranges in descriptions write days as single dates do: Italian read "05 gen – 19 feb 2026" next to cells showing "5 gen 2026".
+- Large plans scroll faster: dependency arrows for the visible rows are found without walking every row (scroll work at 100,000 rows went from about 5 ms to under 3 ms).
+- The timeline header renders only the cells in view: a five-year day view went from about 5,900 DOM nodes to under 500.
 
 ## 0.1.1
 
