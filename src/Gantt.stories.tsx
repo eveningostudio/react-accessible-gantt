@@ -180,3 +180,38 @@ export const KeyboardInteraction: Story = {
     await expect(canvas.getByRole('status')).toHaveTextContent('Selected: Job 2026-015');
   },
 };
+
+function EditableDates(args: GanttProps) {
+  const [tasks, setTasks] = useState(args.tasks);
+  return (
+    <Gantt
+      {...args}
+      tasks={tasks}
+      onDateChange={({ task, start, end }) =>
+        setTasks((current) => current.map((t) => (t.id === task.id ? { ...t, start, end } : t)))
+      }
+    />
+  );
+}
+
+/**
+ * Drag a bar to move it, or its edges to resize it. With the keyboard, Alt+Left/Right
+ * moves the focused task by a day and Alt+Shift+Left/Right changes its end date. A
+ * selected bar also gets step buttons, for pointers that can't drag (WCAG 2.5.7).
+ * Groups follow their children. Run as a test: select, move with the keyboard, then
+ * shorten with a step button.
+ */
+export const Editing: Story = {
+  render: (args) => <EditableDates {...args} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const ux = canvas.getByRole('rowheader', { name: 'UX and wireframes' });
+    await userEvent.click(ux);
+    await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}');
+    await expect(canvas.getByRole('status')).toHaveTextContent(/6\s*–\s*14 Mar 2026/);
+    const row = ux.closest('[role="row"]') as HTMLElement;
+    const shorten = row.querySelector('[data-edit="end:-1"]') as HTMLElement;
+    await userEvent.click(shorten);
+    await expect(canvas.getByRole('status')).toHaveTextContent(/6\s*–\s*13 Mar 2026/);
+  },
+};

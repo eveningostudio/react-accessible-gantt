@@ -3,16 +3,26 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
+  type PointerEvent,
   type ReactElement,
   type ReactNode,
   memo,
   useId,
+  useEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
 import { dependencyArrows, dependencyLinks } from './dependencies';
 import { describeTimeline, type Formatters, isLate } from './describe';
+import {
+  applyEdit,
+  type EditKind,
+  type EditTarget,
+  editKeyAction,
+  grabbedPart,
+  parseEditButton,
+} from './edit';
 import { gridKeyAction } from './keyboard';
 import type { GanttMessages } from './messages';
 import { type DayRange, PX_PER_DAY, type Scale, weekendBackground } from './scale';
@@ -54,6 +64,16 @@ export interface ChartProps {
   onToggle: (node: TreeNode, expand: boolean) => void;
   onSelect: (node: TreeNode) => void;
   onActivate: (node: TreeNode) => void;
+  /** Called with new dates (day numbers) when a task is moved or resized. Enables editing. */
+  onEdit?: ((node: TreeNode, start: number, end: number) => void) | undefined;
+  /** Whether a dated task or milestone may be edited. */
+  canEdit: (node: TreeNode) => boolean;
+}
+
+interface Drag {
+  id: string;
+  start: number;
+  end: number;
 }
 
 const columnHeader = (key: ColumnKey, messages: GanttMessages): string =>
@@ -100,6 +120,52 @@ export function Chart(props: ChartProps): ReactElement {
   const moveFocusPending = useRef(false);
 
   const rowWindow = useVirtualWindow(scrollerRef, rows.length, rowHeight);
+
+  // Editing: the component never changes tasks itself. It reports new dates through
+  // `onEdit`, and announces them once they come back in the tasks prop.
+  const editing = props.onEdit !== undefined;
+  const editTarget = (node: TreeNode): EditTarget | undefined =>
+    editing &&
+    node.kind !== 'group' &&
+    node.start !== undefined &&
+    node.end !== undefined &&
+    props.canEdit(node)
+      ? { kind: node.kind, start: node.start, end: node.end }
+      : undefined;
+  const [drag, setDrag] = useState<Drag | undefined>(undefined);
+  const stopDrag = useRef<(() => void) | undefined>(undefined);
+  useEffect(() => () => stopDrag.current?.(), []);
+  const [announcement, setAnnouncement] = useState('');
+  const pendingEdit = useRef<{ id: string; tree: Tree; reveal: boolean } | undefined>(undefined);
+
+  const commitEdit = (node: TreeNode, start: number, end: number, reveal: boolean): void => {
+    if (start === node.start && end === node.end) return;
+    pendingEdit.current = { id: node.task.id, tree, reveal };
+    props.onEdit?.(node, start, end);
+  };
+
+  const edit = (node: TreeNode, kind: EditKind, days: number, reveal: boolean): void => {
+    const target = editTarget(node);
+    if (!target) return;
+    const [start, end] = applyEdit(target, kind, days);
+    commitEdit(node, start, end, reveal);
+  };
+
+  // Once the edited task comes back with its new dates: announce them, and after a
+  // keyboard edit bring the bar into view (the focus effect below does the scrolling).
+  useIsomorphicLayoutEffect(() => {
+    const pending = pendingEdit.current;
+    if (!pending || pending.tree === tree) return;
+    pendingEdit.current = undefined;
+    const node = tree.byId.get(pending.id);
+    if (node?.start === undefined || node.end === undefined) return;
+    const dates =
+      node.kind === 'milestone'
+        ? props.fmt.formatDay(node.start)
+        : props.fmt.formatRange(node.start, node.end);
+    setAnnouncement(messages.datesChanged(node.task.name, dates));
+    if (pending.reveal) moveFocusPending.current = true;
+  });
 
   const barExtent = (node: TreeNode): [number, number] | undefined => {
     if (node.start === undefined || node.end === undefined) return undefined;
@@ -155,6 +221,14 @@ export function Chart(props: ChartProps): ReactElement {
     const here = { row: target.row, col: Math.min(target.col, timelineCol) };
     const hereId = nodeAt(here.row)?.task.id;
     if (hereId !== focus.id || here.col !== focus.col) setFocus({ id: hereId, col: here.col });
+    const editKey = editing ? editKeyAction(event) : undefined;
+    if (editKey) {
+      // Also on rows that can't be edited, so Alt+Left doesn't navigate the browser back.
+      event.preventDefault();
+      const node = nodeAt(here.row);
+      if (node) edit(node, editKey.kind, editKey.days, true);
+      return;
+    }
     const scroller = scrollerRef.current;
     const headerHeight = headerRef.current?.offsetHeight ?? 0;
     const visibleRows = scroller
@@ -196,6 +270,15 @@ export function Chart(props: ChartProps): ReactElement {
     const pos = cellPosition(event.target);
     const node = pos ? nodeAt(pos.row) : undefined;
     if (!node) return;
+    const button =
+      event.target instanceof Element
+        ? event.target.closest<HTMLElement>('[data-edit]')?.dataset.edit
+        : undefined;
+    if (button !== undefined) {
+      const step = parseEditButton(button);
+      if (step) edit(node, step.kind, step.days, false);
+      return;
+    }
     if (event.target instanceof Element && event.target.closest('[data-toggle]')) {
       props.onToggle(node, collapsed.has(node.task.id));
     }
@@ -205,9 +288,74 @@ export function Chart(props: ChartProps): ReactElement {
   const onDoubleClick = (event: MouseEvent<HTMLDivElement>): void => {
     const pos = cellPosition(event.target);
     const node = pos ? nodeAt(pos.row) : undefined;
-    if (node && !(event.target instanceof Element && event.target.closest('[data-toggle]'))) {
+    if (
+      node &&
+      !(event.target instanceof Element && event.target.closest('[data-toggle], [data-edit]'))
+    ) {
       props.onActivate(node);
     }
+  };
+
+  // Drag a bar to move it, or its edges to resize it, in whole days. The preview lives
+  // in `drag`; the change is reported on release. Escape cancels.
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>): void => {
+    if (!editing || event.button !== 0 || !(event.target instanceof Element)) return;
+    if (event.target.closest('[data-edit]')) return;
+    const shape = event.target.closest('.rag-bar, .rag-milestone');
+    const pos = cellPosition(event.target);
+    const node = pos ? nodeAt(pos.row) : undefined;
+    const target = node ? editTarget(node) : undefined;
+    if (!shape || !node || !target) return;
+    stopDrag.current?.();
+    const rect = shape.getBoundingClientRect();
+    const part = grabbedPart(event.clientX - rect.left, rect.width, target.kind);
+    const { pointerId, clientX: originX } = event;
+    let current: [number, number] | undefined;
+
+    const onMove = (e: globalThis.PointerEvent): void => {
+      if (e.pointerId !== pointerId) return;
+      const dx = e.clientX - originX;
+      if (!current && Math.abs(dx) < 4) return;
+      let [start, end] = applyEdit(target, part, Math.round(dx / px));
+      // Keep the preview on the timeline.
+      const shift =
+        start < range.start ? range.start - start : end > range.end ? range.end - end : 0;
+      if (part === 'move') {
+        start += shift;
+        end += shift;
+      } else {
+        start = Math.max(range.start, start);
+        end = Math.min(range.end, end);
+      }
+      if (current?.[0] === start && current[1] === end) return;
+      current = [start, end];
+      setDrag({ id: node.task.id, start, end });
+    };
+    const onUp = (e: globalThis.PointerEvent): void => {
+      if (e.pointerId !== pointerId) return;
+      stop();
+      if (current && e.type === 'pointerup') commitEdit(node, current[0], current[1], false);
+    };
+    const onKey = (e: globalThis.KeyboardEvent): void => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      current = undefined;
+      stop();
+    };
+    const stop = (): void => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('keydown', onKey, true);
+      stopDrag.current = undefined;
+      setDrag(undefined);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    window.addEventListener('keydown', onKey, true);
+    stopDrag.current = stop;
   };
 
   // Rows in the virtual window, plus the focused row so the tab stop always exists.
@@ -248,7 +396,7 @@ export function Chart(props: ChartProps): ReactElement {
   return (
     <>
       <div
-        className={rows.length === 0 ? 'rag-scroller rag-scroller-empty' : 'rag-scroller'}
+        className={`rag-scroller${rows.length === 0 ? ' rag-scroller-empty' : ''}${editing ? ' rag-editable' : ''}${drag ? ' rag-dragging' : ''}`}
         ref={scrollerRef}
         style={style}
       >
@@ -265,6 +413,7 @@ export function Chart(props: ChartProps): ReactElement {
           onFocus={onFocus}
           onClick={onClick}
           onDoubleClick={onDoubleClick}
+          onPointerDown={onPointerDown}
         >
           <div role="rowgroup" className="rag-head" ref={headerRef}>
             <div role="row" className="rag-row rag-head-row" aria-rowindex={1}>
@@ -332,6 +481,8 @@ export function Chart(props: ChartProps): ReactElement {
             {rendered.map((index) => {
               const row = rows[index];
               if (!row) return null;
+              const dragged = drag?.id === row.node.task.id ? drag : undefined;
+              const editable = editTarget(row.node) !== undefined;
               const id = row.node.task.id;
               return (
                 <GanttRow
@@ -345,7 +496,19 @@ export function Chart(props: ChartProps): ReactElement {
                   expanded={!collapsed.has(id)}
                   selected={props.selectedId === id}
                   description={describeTimeline(row.node, tree.byId, messages, props.fmt)}
-                  bar={barExtent(row.node)}
+                  bar={barExtent(
+                    dragged ? { ...row.node, start: dragged.start, end: dragged.end } : row.node,
+                  )}
+                  editable={editable}
+                  controls={editable && !drag && props.selectedId === id}
+                  dragLabel={
+                    dragged
+                      ? row.node.kind === 'milestone'
+                        ? props.fmt.formatDay(dragged.start)
+                        : props.fmt.formatRange(dragged.start, dragged.end)
+                      : undefined
+                  }
+                  timelineWidth={timelineWidth}
                   rangeStart={range.start}
                   px={px}
                   messages={messages}
@@ -357,8 +520,13 @@ export function Chart(props: ChartProps): ReactElement {
         </div>
       </div>
       <p id={helpId} className="rag-sr-only">
-        {messages.keyboardHelp}
+        {editing ? `${messages.keyboardHelp} ${messages.editHelp}` : messages.keyboardHelp}
       </p>
+      {editing ? (
+        <div className="rag-sr-only" role="status">
+          {announcement}
+        </div>
+      ) : null}
       {rows.length === 0 ? <p className="rag-empty">{messages.noTasks}</p> : null}
     </>
   );
@@ -428,6 +596,13 @@ interface GanttRowProps {
   selected: boolean;
   description: string;
   bar: [number, number] | undefined;
+  /** The bar can be dragged and resized. */
+  editable: boolean;
+  /** Show the step buttons (selected, editable row). */
+  controls: boolean;
+  /** Dates shown next to the bar while it is dragged. */
+  dragLabel: string | undefined;
+  timelineWidth: number;
   rangeStart: number;
   px: number;
   messages: GanttMessages;
@@ -478,7 +653,16 @@ const GanttRow = memo(function GanttRow(props: GanttRowProps): ReactElement {
         return (
           <>
             <span className="rag-sr-only">{props.description}</span>
-            <TimelineBar node={node} bar={props.bar} rangeStart={props.rangeStart} px={props.px} />
+            <TimelineBar
+              node={node}
+              bar={props.bar}
+              rangeStart={props.rangeStart}
+              px={props.px}
+              controls={props.controls}
+              dragLabel={props.dragLabel}
+              timelineWidth={props.timelineWidth}
+              messages={messages}
+            />
           </>
         );
     }
@@ -495,6 +679,7 @@ const GanttRow = memo(function GanttRow(props: GanttRowProps): ReactElement {
       aria-selected={props.selected}
       {...(isGroup ? { 'aria-expanded': props.expanded } : {})}
       data-kind={node.kind}
+      data-editable={props.editable ? '' : undefined}
       style={{ top: props.top }}
     >
       {keys.map((key, col) => (
@@ -527,11 +712,68 @@ interface TimelineBarProps {
   bar: [number, number] | undefined;
   rangeStart: number;
   px: number;
+  controls: boolean;
+  dragLabel: string | undefined;
+  timelineWidth: number;
+  messages: GanttMessages;
+}
+
+const EDIT_BUTTON_SIZE = 24;
+
+/**
+ * Step buttons next to the selected bar: a way to move and resize without dragging
+ * (WCAG 2.5.7). Hidden from assistive tech and not focusable, because keyboard users
+ * have Alt+arrows; clicks reach the grid's click handler through `data-edit`.
+ */
+function EditButtons(props: {
+  node: TreeNode;
+  bar: [number, number];
+  timelineWidth: number;
+  messages: GanttMessages;
+}): ReactElement {
+  const { node, bar, messages } = props;
+  const buttons: [string, string, string][] = [
+    ['move:-1', messages.moveEarlier, '‹'],
+    ['move:1', messages.moveLater, '›'],
+  ];
+  if (node.kind !== 'milestone') {
+    buttons.push(['end:-1', messages.shorten, '−'], ['end:1', messages.lengthen, '+']);
+  }
+  const width = buttons.length * (EDIT_BUTTON_SIZE + 2);
+  // After the bar, or before it when there is no room left on the timeline.
+  const left = bar[1] + 6 + width <= props.timelineWidth ? bar[1] + 6 : bar[0] - 6 - width;
+  return (
+    <span className="rag-edit" aria-hidden="true" style={{ left: Math.max(0, left) }}>
+      {buttons.map(([edit, title, symbol]) => (
+        <span key={edit} className="rag-edit-button" data-edit={edit} title={title}>
+          {symbol}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 /** The drawn bar, milestone and deadline. Hidden from assistive tech: the cell text describes it. */
-function TimelineBar({ node, bar, rangeStart, px }: TimelineBarProps): ReactElement | null {
+function TimelineBar(props: TimelineBarProps): ReactElement | null {
+  const { node, bar, rangeStart, px } = props;
   if (!bar) return null;
+  const extras = (
+    <>
+      {props.dragLabel === undefined ? null : (
+        <span className="rag-drag-label" aria-hidden="true" style={{ left: bar[0] }}>
+          {props.dragLabel}
+        </span>
+      )}
+      {props.controls ? (
+        <EditButtons
+          node={node}
+          bar={bar}
+          timelineWidth={props.timelineWidth}
+          messages={props.messages}
+        />
+      ) : null}
+    </>
+  );
   const deadline =
     node.deadline === undefined ? null : (
       <span
@@ -545,6 +787,7 @@ function TimelineBar({ node, bar, rangeStart, px }: TimelineBarProps): ReactElem
       <>
         <span className="rag-milestone" aria-hidden="true" style={{ left: bar[0] }} />
         {deadline}
+        {extras}
       </>
     );
   }
@@ -561,6 +804,7 @@ function TimelineBar({ node, bar, rangeStart, px }: TimelineBarProps): ReactElem
         )}
       </span>
       {deadline}
+      {extras}
     </>
   );
 }

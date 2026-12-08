@@ -1,6 +1,6 @@
 import { type ReactElement, useMemo, useState } from 'react';
 import { Chart, type CustomProperties, type DataColumn } from './Chart';
-import { type DateInput, toDay, todayDay } from './date';
+import { type DateInput, formatIsoDay, toDay, todayDay } from './date';
 import { createFormatters } from './describe';
 import { localeWeekend, localeWeekStart } from './locale';
 import { type GanttMessages, messagesEn } from './messages';
@@ -18,6 +18,13 @@ export interface GanttColumns {
   progress?: boolean;
   /** Width of the task name column in pixels. Default `240`. */
   nameWidth?: number;
+}
+
+/** New dates for a task, as ISO `YYYY-MM-DD` days. For a milestone `end` equals `start`. */
+export interface GanttDateChange {
+  task: GanttTask;
+  start: string;
+  end: string;
 }
 
 export interface GanttProps {
@@ -53,6 +60,14 @@ export interface GanttProps {
   onActivate?: (task: GanttTask) => void;
   /** Called when a group is expanded or collapsed. */
   onToggle?: (task: GanttTask, expanded: boolean) => void;
+  /**
+   * Makes tasks and milestones editable: drag a bar to move it or its edges to resize it,
+   * use Alt+arrows, or the step buttons next to the selected bar. The chart does not
+   * change `tasks` itself: update them here. Group dates follow their children.
+   */
+  onDateChange?: (change: GanttDateChange) => void;
+  /** Which tasks can be edited when `onDateChange` is set. Default: all dated tasks and milestones. */
+  canEdit?: (task: GanttTask) => boolean;
   /** Groups collapsed on first render. */
   defaultCollapsedIds?: readonly string[];
   /** Extra class on the root element. */
@@ -147,6 +162,17 @@ export function Gantt(props: GanttProps): ReactElement {
           onToggle={toggle}
           onSelect={select}
           onActivate={(node) => props.onActivate?.(node.task)}
+          onEdit={
+            props.onDateChange
+              ? (node, start, end) =>
+                  props.onDateChange?.({
+                    task: node.task,
+                    start: formatIsoDay(start),
+                    end: formatIsoDay(end),
+                  })
+              : undefined
+          }
+          canEdit={(node) => props.canEdit?.(node.task) ?? true}
         />
       )}
     </div>

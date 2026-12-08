@@ -1,7 +1,8 @@
 import { act, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { Gantt, type GanttProps } from './Gantt';
+import { Gantt, type GanttDateChange, type GanttProps } from './Gantt';
 import { messagesDe, messagesEn, messagesEs, messagesFr, messagesIt } from './messages';
 import { generateTasks, projectTasks, TODAY } from './stories/data';
 import type { GanttTask } from './types';
@@ -268,6 +269,7 @@ describe('keyboard', () => {
   });
 });
 
+
 describe('pointer', () => {
   it('selects on click and activates on double click', async () => {
     const onSelect = vi.fn<(task: GanttTask) => void>();
@@ -308,6 +310,181 @@ describe('pointer', () => {
   });
 });
 
+function EditableGantt(props: Partial<GanttProps> & { onChange: (c: GanttDateChange) => void }) {
+  const [tasks, setTasks] = useState(projectTasks);
+  return (
+    <Gantt
+      label="Agency plan"
+      tasks={tasks}
+      today={TODAY}
+      locale="en-GB"
+      {...props}
+      onDateChange={(change) => {
+        props.onChange(change);
+        setTasks((current) =>
+          current.map((t) =>
+            t.id === change.task.id ? { ...t, start: change.start, end: change.end } : t,
+          ),
+        );
+      }}
+    />
+  );
+}
+
+function renderEditable(props: Partial<GanttProps> = {}) {
+  const onChange = vi.fn<(change: GanttDateChange) => void>();
+  const user = userEvent.setup();
+  const result = render(<EditableGantt {...props} onChange={onChange} />);
+  const changes = () => onChange.mock.calls.map(([c]) => [c.task.id, c.start, c.end]);
+  return { user, onChange, changes, ...result };
+}
+
+const barOf = (name: string) =>
+  rowOf(name).querySelector<HTMLElement>('.rag-bar, .rag-milestone') as HTMLElement;
+
+function pointer(type: string, target: EventTarget, clientX: number, clientY: number) {
+  target.dispatchEvent(
+    new PointerEvent(type, { bubbles: true, clientX, clientY, pointerId: 1, button: 0 }),
+  );
+}
+
+async function dragBar(name: string, fromX: (rect: DOMRect) => number, dx: number) {
+  const bar = barOf(name);
+  const rect = bar.getBoundingClientRect();
+  const x = fromX(rect);
+  const y = rect.top + rect.height / 2;
+  await act(async () => {
+    pointer('pointerdown', bar, x, y);
+    pointer('pointermove', window, x + dx / 2, y);
+    pointer('pointermove', window, x + dx, y);
+  });
+  return { x: x + dx, y };
+}
+
+const stepButton = (edit: string) =>
+  rowOf('UX and wireframes').querySelector(`[data-edit="${edit}"]`) as HTMLElement;
+
+describe('editing dates', () => {
+  it('moves a task with Alt+arrows and announces the new dates', async () => {
+    const { user, changes } = renderEditable();
+    await user.click(screen.getByRole('rowheader', { name: 'UX and wireframes' }));
+    await user.keyboard('{Alt>}{ArrowRight}{/Alt}');
+    expect(changes()).toEqual([['ux', '2026-03-06', '2026-03-14']]);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /^UX and wireframes: 6\s*–\s*14 Mar 2026$/,
+    );
+    expect(timeline('UX and wireframes')).toHaveTextContent(/6\s*–\s*14 Mar 2026/);
+    expect(screen.getByRole('rowheader', { name: 'UX and wireframes' })).toHaveFocus();
+  });
+
+  it('changes the end date with Alt+Shift+arrows, keeping at least one day', async () => {
+    const { user, changes } = renderEditable();
+    await user.click(screen.getByRole('rowheader', { name: 'Discovery workshop' }));
+    await user.keyboard('{Alt>}{Shift>}{ArrowLeft}{ArrowLeft}{ArrowLeft}{/Shift}{/Alt}');
+    expect(changes()).toEqual([
+      ['discovery', '2026-03-02', '2026-03-03'],
+      ['discovery', '2026-03-02', '2026-03-02'],
+    ]);
+  });
+
+  it('moves milestones and leaves groups alone', async () => {
+    const { user, changes } = renderEditable();
+    await user.click(screen.getByRole('rowheader', { name: 'Design sign-off' }));
+    await user.keyboard('{Alt>}{Shift>}{ArrowRight}{/Shift}{/Alt}');
+    await user.click(screen.getByRole('rowheader', { name: /Clinic booking portal/ }));
+    await user.keyboard('{Alt>}{ArrowRight}{/Alt}');
+    expect(changes()).toEqual([['signoff', '2026-03-17', '2026-03-17']]);
+  });
+
+  it('acts on the cell that gets the key, even if no focus event told the chart', async () => {
+    // Background windows get no focus events: the chart must not act on a stale row.
+    const { user, changes } = renderEditable();
+    await user.tab();
+    const ux = screen.getByRole('rowheader', { name: 'UX and wireframes' });
+    await act(async () => {
+      ux.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true, bubbles: true }),
+      );
+    });
+    expect(changes()).toEqual([['ux', '2026-03-06', '2026-03-14']]);
+    expect(ux).toHaveFocus();
+  });
+
+  it('respects canEdit', async () => {
+    const { user, changes } = renderEditable({ canEdit: (task) => task.id !== 'ux' });
+    expect(rowOf('UX and wireframes')).not.toHaveAttribute('data-editable');
+    expect(rowOf('Discovery workshop')).toHaveAttribute('data-editable');
+    await user.click(screen.getByRole('rowheader', { name: 'UX and wireframes' }));
+    await user.keyboard('{Alt>}{ArrowRight}{/Alt}');
+    expect(changes()).toEqual([]);
+  });
+
+  it('describes the editing keys only when editing is on', () => {
+    const { unmount } = renderGantt();
+    expect(grid()).not.toHaveAccessibleDescription(/Alt/);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    unmount();
+    renderEditable();
+    expect(grid()).toHaveAccessibleDescription(/Alt\+Left and Alt\+Right move a task/);
+  });
+
+  it('moves a bar by dragging it, in whole days', async () => {
+    const { changes } = renderEditable();
+    const end = await dragBar('UX and wireframes', (r) => r.left + r.width / 2, 16 * 3 + 5);
+    expect(document.querySelector('.rag-drag-label')).toHaveTextContent(/8\s*–\s*16 Mar 2026/);
+    expect(changes()).toEqual([]);
+    await act(async () => pointer('pointerup', window, end.x, end.y));
+    expect(changes()).toEqual([['ux', '2026-03-08', '2026-03-16']]);
+    expect(document.querySelector('.rag-drag-label')).not.toBeInTheDocument();
+  });
+
+  it('resizes a bar from either edge', async () => {
+    const { changes } = renderEditable();
+    let end = await dragBar('UX and wireframes', (r) => r.right - 2, 32);
+    await act(async () => pointer('pointerup', window, end.x, end.y));
+    end = await dragBar('UX and wireframes', (r) => r.left + 2, -16);
+    await act(async () => pointer('pointerup', window, end.x, end.y));
+    expect(changes()).toEqual([
+      ['ux', '2026-03-05', '2026-03-15'],
+      ['ux', '2026-03-04', '2026-03-15'],
+    ]);
+  });
+
+  it('cancels a drag with Escape and ignores tiny movements', async () => {
+    const { changes } = renderEditable();
+    const end = await dragBar('UX and wireframes', (r) => r.left + r.width / 2, 48);
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      pointer('pointerup', window, end.x, end.y);
+    });
+    const still = await dragBar('UX and wireframes', (r) => r.left + r.width / 2, 2);
+    await act(async () => pointer('pointerup', window, still.x, still.y));
+    expect(changes()).toEqual([]);
+  });
+
+  it('offers step buttons next to the selected bar, for pointers without dragging', async () => {
+    const { user, changes, container } = renderEditable();
+    expect(container.querySelector('[data-edit]')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('rowheader', { name: 'UX and wireframes' }));
+    expect(stepButton('move:1')).toHaveAttribute('title', 'Move later');
+    await user.click(stepButton('move:1'));
+    await user.click(stepButton('end:-1'));
+    expect(changes()).toEqual([
+      ['ux', '2026-03-06', '2026-03-14'],
+      ['ux', '2026-03-06', '2026-03-13'],
+    ]);
+    const box = stepButton('move:1').getBoundingClientRect();
+    expect(box.width).toBeGreaterThanOrEqual(24);
+    expect(box.height).toBeGreaterThanOrEqual(24);
+  });
+
+  it('has no axe violations with the step buttons showing', async () => {
+    const { user, container } = renderEditable();
+    await user.click(screen.getByRole('rowheader', { name: 'UX and wireframes' }));
+    await expectNoAxeViolations(container);
+  });
+});
+
 describe('virtualization', () => {
   const tasks = generateTasks(2000, 5); // 12,000 rows
 
@@ -339,6 +516,22 @@ describe('virtualization', () => {
     await user.keyboard('{Control>}{End}{/Control}');
     expect(focusedRow()).toHaveAttribute('aria-rowindex', '12001');
     expect(document.activeElement).toHaveTextContent(/^Task 5 of job 2000/);
+  });
+
+  // A guard on what keeps large plans fast, counted rather than timed so CI stays stable.
+  it('keeps the DOM small at 100,000 rows, wherever it is scrolled', async () => {
+    const { container } = renderGantt({ tasks: generateTasks(20_000, 4), zoom: 'day' });
+    expect(grid()).toHaveAttribute('aria-rowcount', '100001');
+    const scroller = container.querySelector('.rag-scroller') as HTMLElement;
+    const nodes = () => container.querySelectorAll('*').length;
+    expect(nodes()).toBeLessThan(800);
+    await act(async () => {
+      scroller.scrollTop = scroller.scrollHeight / 2;
+      scroller.scrollLeft = scroller.scrollWidth / 2;
+      scroller.dispatchEvent(new Event('scroll'));
+    });
+    expect(nodes()).toBeLessThan(800);
+    expect(container.querySelectorAll('.rag-arrows path').length).toBeLessThan(80);
   });
 
   it('renders only the timeline header cells in view', async () => {

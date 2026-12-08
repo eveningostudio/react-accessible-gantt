@@ -402,6 +402,90 @@
     clip-path: polygon(0 0, 100% 50%, 0 100%);
   }
 
+  /* Editing: grab to move, edges to resize (the 8px zones match grabbedPart). */
+
+  .rag-row[data-editable] .rag-bar,
+  .rag-row[data-editable] .rag-milestone {
+    cursor: grab;
+    /* Horizontal drags move the bar, vertical ones still scroll on touch screens. */
+    touch-action: pan-y;
+  }
+
+  .rag-row[data-editable] .rag-bar::before,
+  .rag-row[data-editable] .rag-bar::after {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: min(8px, 25%);
+    content: '';
+    cursor: ew-resize;
+  }
+
+  .rag-row[data-editable] .rag-bar::before {
+    left: 0;
+  }
+
+  .rag-row[data-editable] .rag-bar::after {
+    right: 0;
+  }
+
+  .rag-row[data-editable] .rag-bar:hover::before,
+  .rag-row[data-editable] .rag-bar:hover::after {
+    background: color-mix(in srgb, var(--rag-bar) 35%, transparent);
+  }
+
+  .rag-dragging,
+  .rag-dragging * {
+    cursor: grabbing;
+    user-select: none;
+  }
+
+  .rag-drag-label {
+    position: absolute;
+    top: -0.25rem;
+    z-index: 4;
+    padding: 0 0.375rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    color: var(--rag-bg);
+    white-space: nowrap;
+    pointer-events: none;
+    background: var(--rag-fg);
+    border-radius: var(--rag-radius);
+  }
+
+  .rag-edit {
+    position: absolute;
+    top: calc(50% - 12px);
+    z-index: 3;
+    display: flex;
+    gap: 2px;
+  }
+
+  /* Pointer targets of 24 × 24 px (WCAG 2.5.8). */
+  .rag-edit-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--rag-fg);
+    cursor: pointer;
+    user-select: none;
+    background: var(--rag-bg);
+    border: 1px solid var(--rag-border);
+    border-radius: var(--rag-radius);
+  }
+
+  .rag-edit-button:hover {
+    color: var(--rag-bg);
+    background: var(--rag-focus);
+    border-color: var(--rag-focus);
+  }
+
   /* Name column */
 
   .rag-toggle,
@@ -527,6 +611,12 @@
 
     .rag-milestone {
       background: CanvasText;
+    }
+
+    /* Buttons and the drag label keep system colors and need a visible border. */
+    .rag-edit-button,
+    .rag-drag-label {
+      border: 1px solid ButtonText;
     }
 
     .rag-deadline,
