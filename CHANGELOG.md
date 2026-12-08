@@ -1,5 +1,11 @@
 # react-accessible-gantt
 
+## 0.2.1
+
+### Patch Changes
+
+- 4b9747a: Faster first render and date edits on large plans: parsed date strings are cached, which roughly halves the work per edit at 100,000 rows.
+
 ## 0.2.0
 
 ### Minor Changes
