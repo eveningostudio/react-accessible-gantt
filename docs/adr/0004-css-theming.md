@@ -20,6 +20,6 @@ Class names are prefixed `rag-` to avoid collisions.
 
 ## Consequences
 
-- Works with any bundler or none; no runtime styling cost; 2.8 kB gzipped.
+- Works with any bundler or none; no runtime styling cost; 2.9 kB gzipped.
 - The default palette meets WCAG contrast in both themes; apps changing colors must
   keep the ratios themselves (documented in the README).
