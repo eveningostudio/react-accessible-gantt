@@ -1,11 +1,552 @@
+/*
+ * react-accessible-gantt
+ * Every rule lives in a cascade layer, so any unlayered CSS of the app wins without
+ * specificity fights. Theme it by overriding the --rag-* custom properties.
+ */
 @layer react-accessible-gantt {
-  .rag-root {
-    --rag-font: system-ui, sans-serif;
-    --rag-fg: #1a1a1a;
-    --rag-bg: #ffffff;
+  .rag {
+    /* Typography */
+    --rag-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --rag-font-size: 0.875rem;
+    --rag-height: 32rem;
+    --rag-radius: 4px;
 
+    /* Colors, light theme. Text ≥ 4.5:1 and bars ≥ 3:1 against --rag-bg (WCAG 1.4.3, 1.4.11). */
+    --rag-bg: #ffffff;
+    --rag-fg: #1f2328;
+    --rag-muted: #59636e;
+    --rag-border: #d1d9e0;
+    --rag-header-bg: #f6f8fa;
+    --rag-weekend: #eff2f5;
+    --rag-hover: #f6f8fa;
+    --rag-selected: #ddf4ff;
+    --rag-focus: #0969da;
+    --rag-bar: #0969da;
+    --rag-bar-track: #c8e1ff;
+    --rag-group: #1f2328;
+    --rag-group-track: #8c959f;
+    --rag-milestone: #8250df;
+    --rag-late: #cf222e;
+    --rag-today: #cf222e;
+    --rag-today-fg: #ffffff;
+    --rag-dependency: #59636e;
+
+    color-scheme: light;
+    isolation: isolate;
     font-family: var(--rag-font);
+    font-size: var(--rag-font-size);
+    line-height: 1.4;
     color: var(--rag-fg);
     background: var(--rag-bg);
+  }
+
+  .rag[data-theme='dark'] {
+    --rag-bg: #0d1117;
+    --rag-fg: #e6edf3;
+    --rag-muted: #9198a1;
+    --rag-border: #3d444d;
+    --rag-header-bg: #151b23;
+    --rag-weekend: #161c24;
+    --rag-hover: #151b23;
+    --rag-selected: #12263f;
+    --rag-focus: #4493f8;
+    --rag-bar: #4493f8;
+    --rag-bar-track: #1b3256;
+    --rag-group: #e6edf3;
+    --rag-group-track: #6e7781;
+    --rag-milestone: #ab7df8;
+    --rag-late: #f85149;
+    --rag-today: #f85149;
+    --rag-today-fg: #0d1117;
+    --rag-dependency: #9198a1;
+
+    color-scheme: dark;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .rag:not([data-theme]) {
+      --rag-bg: #0d1117;
+      --rag-fg: #e6edf3;
+      --rag-muted: #9198a1;
+      --rag-border: #3d444d;
+      --rag-header-bg: #151b23;
+      --rag-weekend: #161c24;
+      --rag-hover: #151b23;
+      --rag-selected: #12263f;
+      --rag-focus: #4493f8;
+      --rag-bar: #4493f8;
+      --rag-bar-track: #1b3256;
+      --rag-group: #e6edf3;
+      --rag-group-track: #6e7781;
+      --rag-milestone: #ab7df8;
+      --rag-late: #f85149;
+      --rag-today: #f85149;
+      --rag-today-fg: #0d1117;
+      --rag-dependency: #9198a1;
+
+      color-scheme: dark;
+    }
+  }
+
+  .rag *,
+  .rag *::before,
+  .rag *::after {
+    box-sizing: border-box;
+  }
+
+  .rag-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Chart */
+
+  .rag-scroller {
+    position: relative;
+    max-height: var(--rag-height);
+    overflow: auto;
+    border: 1px solid var(--rag-border);
+    border-radius: var(--rag-radius);
+    overscroll-behavior: contain;
+  }
+
+  /* Nothing to focus inside, so nothing to scroll to (a scroll region must be keyboard reachable). */
+  .rag-scroller-empty {
+    overflow: hidden;
+  }
+
+  .rag-grid {
+    width: max-content;
+    min-width: 100%;
+  }
+
+  .rag-row {
+    display: grid;
+    grid-template-columns: var(--rag-columns);
+    height: var(--rag-row-height);
+  }
+
+  .rag-body > .rag-row {
+    position: absolute;
+    left: 0;
+  }
+
+  .rag-cell {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding: 0 0.5rem;
+    border-bottom: 1px solid var(--rag-border);
+    white-space: nowrap;
+  }
+
+  .rag-sticky {
+    position: sticky;
+    z-index: 3;
+    background: var(--rag-bg);
+  }
+
+  .rag-col-progress,
+  .rag-col-start,
+  .rag-col-end {
+    justify-content: flex-end;
+    font-variant-numeric: tabular-nums;
+    color: var(--rag-muted);
+  }
+
+  /* The last sticky column draws the divider between the table and the timeline. */
+  .rag-sticky:has(+ .rag-col-timeline),
+  .rag-sticky:has(+ .rag-timeline-head) {
+    border-right: 1px solid var(--rag-border);
+  }
+
+  .rag-row:hover > .rag-cell.rag-sticky {
+    background: var(--rag-hover);
+  }
+
+  .rag-row[aria-selected='true'] > .rag-cell.rag-sticky {
+    background: var(--rag-selected);
+  }
+
+  .rag-row[aria-selected='true'] > .rag-col-name {
+    box-shadow: inset 4px 0 0 var(--rag-focus);
+  }
+
+  .rag-row[data-kind='group'] > .rag-col-name {
+    font-weight: 600;
+  }
+
+  .rag-cell:focus {
+    outline: none;
+  }
+
+  .rag-cell:focus-visible {
+    outline: 2px solid var(--rag-focus);
+    outline-offset: -2px;
+  }
+
+  /* The timeline cell is as wide as the chart: show its focus ring on the bar instead. */
+  .rag-col-timeline:focus-visible:not([data-empty]) {
+    outline: none;
+  }
+
+  .rag-col-timeline:focus-visible .rag-bar,
+  .rag-col-timeline:focus-visible .rag-milestone {
+    outline: 2px solid var(--rag-focus);
+    outline-offset: 3px;
+  }
+
+  /* Header */
+
+  .rag-head {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+
+  .rag-head-row {
+    height: 3.25rem;
+  }
+
+  .rag-head .rag-cell {
+    background: var(--rag-header-bg);
+    font-weight: 600;
+    color: var(--rag-fg);
+  }
+
+  .rag-timeline-head {
+    position: relative;
+    padding: 0;
+  }
+
+  .rag-scale {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-rows: 1fr 1fr;
+    font-size: 0.75rem;
+  }
+
+  .rag-scale-row {
+    position: relative;
+  }
+
+  .rag-scale-top {
+    border-bottom: 1px solid var(--rag-border);
+  }
+
+  .rag-scale-cell {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    display: flex;
+    gap: 0.25rem;
+    align-items: center;
+    padding: 0 0.25rem;
+    /* clip, not hidden: hidden would make the cell the scroll container of the sticky label. */
+    overflow: clip;
+    border-left: 1px solid var(--rag-border);
+  }
+
+  .rag-scale-bottom .rag-scale-cell {
+    justify-content: center;
+    padding: 0;
+    font-weight: 400;
+    color: var(--rag-muted);
+  }
+
+  .rag-scale-top .rag-scale-label {
+    position: sticky;
+    left: calc(var(--rag-sticky-width) + 0.25rem);
+  }
+
+  .rag-scale-sublabel {
+    font-weight: 400;
+    color: var(--rag-muted);
+  }
+
+  .rag-today-badge {
+    position: absolute;
+    bottom: 0;
+    z-index: 1;
+    padding: 0 0.25rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--rag-today-fg);
+    background: var(--rag-today);
+    border-radius: var(--rag-radius) var(--rag-radius) 0 0;
+    transform: translateX(-50%);
+  }
+
+  /* Body */
+
+  .rag-body {
+    position: relative;
+  }
+
+  .rag-layer {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--rag-sticky-width);
+    z-index: 1;
+    pointer-events: none;
+    background-repeat: repeat-x;
+  }
+
+  .rag-today-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--rag-today);
+  }
+
+  .rag-arrows {
+    position: absolute;
+    inset: 0;
+    overflow: visible;
+    color: var(--rag-dependency);
+  }
+
+  .rag-arrows path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+
+  .rag-col-timeline {
+    position: relative;
+    padding: 0;
+  }
+
+  .rag-bar,
+  .rag-milestone,
+  .rag-deadline {
+    position: absolute;
+    z-index: 2;
+  }
+
+  .rag-bar {
+    top: 25%;
+    height: 50%;
+    overflow: hidden;
+    background: var(--rag-bar-track);
+    border: 1px solid var(--rag-bar);
+    border-radius: var(--rag-radius);
+  }
+
+  .rag-bar-progress {
+    display: block;
+    height: 100%;
+    background: var(--rag-bar);
+  }
+
+  .rag-bar-group {
+    top: 37.5%;
+    height: 25%;
+    background: var(--rag-group-track);
+    border-color: var(--rag-group);
+    border-radius: 2px;
+  }
+
+  .rag-bar-group .rag-bar-progress {
+    background: var(--rag-group);
+  }
+
+  /* Late: color plus a dashed border, so it is not conveyed by color alone (WCAG 1.4.1). */
+  .rag-bar[data-late] {
+    border: 2px dashed var(--rag-late);
+  }
+
+  .rag-milestone {
+    top: calc(50% - 7px);
+    width: 14px;
+    height: 14px;
+    margin-left: 3px;
+    background: var(--rag-milestone);
+    transform: rotate(45deg);
+  }
+
+  .rag-deadline {
+    top: 15%;
+    bottom: 15%;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--rag-late);
+  }
+
+  .rag-deadline::before {
+    position: absolute;
+    top: 0;
+    left: 2px;
+    width: 6px;
+    height: 6px;
+    content: '';
+    background: var(--rag-late);
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+
+  /* Name column */
+
+  .rag-toggle,
+  .rag-toggle-spacer {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    /* Pointer target ≥ 24 × 24 px (WCAG 2.5.8). */
+    width: 24px;
+    height: 24px;
+    margin-right: 0.25rem;
+  }
+
+  .rag-toggle {
+    color: var(--rag-muted);
+    cursor: pointer;
+    border-radius: var(--rag-radius);
+  }
+
+  .rag-toggle:hover {
+    color: var(--rag-fg);
+    background: var(--rag-border);
+  }
+
+  .rag-row[aria-expanded='true'] .rag-toggle svg {
+    transform: rotate(90deg);
+  }
+
+  .rag-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .rag-empty {
+    padding: 1rem;
+    margin: 0;
+    color: var(--rag-muted);
+    text-align: center;
+  }
+
+  /* Table view */
+
+  .rag-table-wrap {
+    max-height: var(--rag-height);
+    overflow: auto;
+    border: 1px solid var(--rag-border);
+    border-radius: var(--rag-radius);
+  }
+
+  .rag-table-wrap:focus-visible {
+    outline: 2px solid var(--rag-focus);
+    outline-offset: 2px;
+  }
+
+  .rag-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .rag-table caption {
+    padding: 0.5rem;
+    font-weight: 600;
+    text-align: start;
+  }
+
+  .rag-table th,
+  .rag-table td {
+    padding: 0.5rem;
+    text-align: start;
+    border-top: 1px solid var(--rag-border);
+  }
+
+  .rag-table thead th {
+    position: sticky;
+    top: 0;
+    background: var(--rag-header-bg);
+  }
+
+  .rag-table tbody th {
+    font-weight: 400;
+  }
+
+  .rag-table tr[data-kind='group'] th {
+    font-weight: 600;
+  }
+
+  .rag-table-badge {
+    padding: 0 0.375rem;
+    margin-left: 0.5rem;
+    font-size: 0.75rem;
+    border: 1px solid var(--rag-milestone);
+    border-radius: 999px;
+  }
+
+  .rag-table-late {
+    font-weight: 600;
+    color: var(--rag-late);
+  }
+
+  /* Windows High Contrast and other forced color modes */
+
+  @media (forced-colors: active) {
+    .rag-bar,
+    .rag-milestone,
+    .rag-deadline,
+    .rag-deadline::before,
+    .rag-today-line,
+    .rag-today-badge,
+    .rag-arrows {
+      forced-color-adjust: none;
+    }
+
+    .rag-bar {
+      background: Canvas;
+      border-color: CanvasText;
+    }
+
+    .rag-bar-progress,
+    .rag-bar-group .rag-bar-progress {
+      background: CanvasText;
+    }
+
+    .rag-milestone {
+      background: CanvasText;
+    }
+
+    .rag-deadline,
+    .rag-deadline::before,
+    .rag-today-line {
+      background: Mark;
+    }
+
+    .rag-today-badge {
+      color: MarkText;
+      background: Mark;
+    }
+
+    .rag-arrows {
+      color: GrayText;
+    }
+
+    .rag-row[aria-selected='true'] > .rag-col-name {
+      forced-color-adjust: none;
+      color: HighlightText;
+      background: Highlight;
+    }
+
+    .rag-cell:focus-visible,
+    .rag-col-timeline:focus-visible .rag-bar,
+    .rag-col-timeline:focus-visible .rag-milestone {
+      outline-color: Highlight;
+    }
   }
 }
