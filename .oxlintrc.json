@@ -16,13 +16,13 @@
     "vitest/expect-expect": [
       "error",
       {
-        "assertFunctionNames": ["expect", "expectNoAxeViolations"]
+        "assertFunctionNames": ["expect", "expectNoAxeViolations", "expectColumns"]
       }
     ],
     "import/no-unassigned-import": [
       "warn",
       {
-        "allow": ["**/*.css"]
+        "allow": ["**/*.css", "@testing-library/jest-dom/vitest"]
       }
     ],
     "jsx-a11y/prefer-tag-over-role": "off",

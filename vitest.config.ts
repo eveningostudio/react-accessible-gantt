@@ -30,7 +30,12 @@ export default mergeConfig(
         {
           // Components: real Chromium, because a Gantt needs real layout and focus.
           extends: true,
-          test: { name: 'browser', include: ['src/**/*.test.tsx'], browser: browser() },
+          test: {
+            name: 'browser',
+            include: ['src/**/*.test.tsx'],
+            setupFiles: ['src/test/setup.ts'],
+            browser: browser(),
+          },
         },
         {
           // Every story is rendered and checked with axe (addon-a11y, test: 'error').
