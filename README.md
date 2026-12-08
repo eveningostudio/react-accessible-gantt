@@ -292,6 +292,22 @@ and lists ("A and B") are formatted by `Intl` in the given locale.
 Measured with [size-limit](https://github.com/ai/size-limit) in CI, which fails above
 15 kB of JS or 4 kB of CSS. React is a peer dependency; there are no other dependencies.
 
+## Performance
+
+Measured on a production build in Chromium on an Apple Silicon laptop, with plans of
+jobs that have six chained tasks, a milestone and an undated row each:
+
+| Rows    | First render | DOM nodes | Scroll step | Keyboard move | Date edit |
+| ------- | ------------ | --------- | ----------- | ------------- | --------- |
+| 1,000   | 8 ms         | ~390      | 2 ms        | 1 ms          | 3 ms      |
+| 10,000  | 19 ms        | ~390      | 4 ms        | 1 ms          | 8 ms      |
+| 100,000 | 82 ms        | ~390      | 4 ms        | 1 ms          | 34 ms     |
+
+Rows and the timeline header are virtualized, so the DOM stays the same size. Dragging
+only redraws the dragged bar; a committed edit rebuilds the task tree from the new
+`tasks`, which is what grows with the plan. Browsers limit an element's height to about
+33 million pixels, so one chart holds up to about 800,000 rows at the default row height.
+
 ## Browser support
 
 Current versions of Chrome, Edge, Firefox and Safari. The chart uses CSS cascade layers,
