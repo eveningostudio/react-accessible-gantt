@@ -284,7 +284,8 @@ the public component in `Gantt.tsx`.
 Versions and the changelog are managed with [Changesets](https://github.com/changesets/changesets):
 
 1. `npm run changeset` in the pull request that changes something.
-2. `npx changeset version` to bump the version and write `CHANGELOG.md`, then commit.
+2. `npm run release:version` to bump the version (in `package-lock.json` too) and write
+   `CHANGELOG.md`, then commit.
 3. Create a GitHub release with the tag `vX.Y.Z`. The publish workflow checks the tag,
    runs every check and publishes with npm trusted publishing (no npm token stored).
 

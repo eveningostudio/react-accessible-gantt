@@ -47,6 +47,7 @@
     "size": "size-limit",
     "check:package": "publint --strict && attw --pack . --profile esm-only --exclude-entrypoints ./styles.css",
     "changeset": "changeset",
+    "release:version": "changeset version && npm install --package-lock-only --ignore-scripts",
     "media": "npm run build-storybook && node scripts/capture-media.mjs",
     "prepublishOnly": "npm run build && npm run check:package"
   },
