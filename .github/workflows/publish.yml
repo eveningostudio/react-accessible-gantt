@@ -1,0 +1,56 @@
+name: Publish
+
+# Publishes to npm when a GitHub release is published, using npm trusted
+# publishing (OIDC): no npm token is stored in the repository, and npm adds
+# provenance to the package automatically.
+# One-time setup on npmjs.com: package settings → Trusted publisher → GitHub Actions,
+# this repository, workflow file `publish.yml`, environment `npm`.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Optional protection rules (e.g. required reviewers) can be added to
+    # this environment in the repository settings.
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # required for OIDC trusted publishing
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://registry.npmjs.org
+
+      - run: npm ci
+
+      - name: Check that the release tag matches package.json
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION="v$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "$VERSION" ]; then
+            echo "Release tag $TAG does not match package.json version $VERSION"
+            exit 1
+          fi
+
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm run size
+      - run: npm run check:package
+
+      - run: npm publish

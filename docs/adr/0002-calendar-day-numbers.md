@@ -21,5 +21,5 @@ are formatted with `Intl.DateTimeFormat` using `timeZone: 'UTC'`.
 ## Consequences
 
 - No time zone or DST bugs by construction, covered by unit tests.
-- No date library: about 80 lines of tested code.
+- No date library: one small, fully tested module (`src/date.ts`).
 - Sub-day scheduling (hours) is out of scope. It would need a different model.

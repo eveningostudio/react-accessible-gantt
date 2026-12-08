@@ -22,5 +22,5 @@ Three Vitest projects:
 ## Consequences
 
 - Tests can assert scroll positions, bounding boxes and focus, not just DOM structure.
-- CI installs Chromium (`playwright install --only-shell`), about 20 seconds.
+- CI installs Chromium (`playwright install --only-shell`) before the tests.
 - Only Chromium is tested automatically; other browsers are checked by hand.
