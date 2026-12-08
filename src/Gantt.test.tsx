@@ -330,6 +330,28 @@ describe('virtualization', () => {
     expect(focusedRow()).toHaveAttribute('aria-rowindex', '12001');
     expect(document.activeElement).toHaveTextContent(/^Task 5 of job 2000/);
   });
+
+  it('renders only the timeline header cells in view', async () => {
+    const { container } = renderGantt({
+      zoom: 'day',
+      tasks: [
+        { id: 'a', name: 'Kick-off', start: '2026-01-05', end: '2026-01-09' },
+        { id: 'b', name: 'Wrap-up', start: '2028-12-01', end: '2028-12-29' },
+      ],
+    });
+    const scroller = container.querySelector('.rag-scroller') as HTMLElement;
+    const headerCells = () => [...container.querySelectorAll('.rag-scale-cell')];
+    // About three years of days, but only a screenful of them in the DOM.
+    expect(scroller.scrollWidth).toBeGreaterThan(36 * 1000);
+    expect(headerCells().length).toBeLessThan(150);
+    expect(headerCells().some((cell) => cell.textContent?.includes('2028'))).toBe(false);
+    await act(async () => {
+      scroller.scrollLeft = scroller.scrollWidth;
+      scroller.dispatchEvent(new Event('scroll'));
+    });
+    expect(headerCells().length).toBeLessThan(150);
+    expect(headerCells().some((cell) => cell.textContent?.includes('2028'))).toBe(true);
+  });
 });
 
 describe('table view', () => {

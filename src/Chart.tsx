@@ -18,7 +18,7 @@ import type { GanttMessages } from './messages';
 import { type DayRange, PX_PER_DAY, type Scale, weekendBackground } from './scale';
 import type { Row, Tree, TreeNode } from './tree';
 import type { Zoom } from './types';
-import { useIsomorphicLayoutEffect, useVirtualRows } from './useVirtualRows';
+import { useIsomorphicLayoutEffect, useVirtualWindow } from './useVirtualWindow';
 
 export type DataColumn = 'start' | 'end' | 'progress';
 type ColumnKey = 'name' | DataColumn | 'timeline';
@@ -99,7 +99,7 @@ export function Chart(props: ChartProps): ReactElement {
   const focusCol = Math.min(focus.col, timelineCol);
   const moveFocusPending = useRef(false);
 
-  const rowWindow = useVirtualRows(scrollerRef, rows.length, rowHeight);
+  const rowWindow = useVirtualWindow(scrollerRef, rows.length, rowHeight);
 
   const barExtent = (node: TreeNode): [number, number] | undefined => {
     if (node.start === undefined || node.end === undefined) return undefined;
@@ -282,6 +282,7 @@ export function Chart(props: ChartProps): ReactElement {
                   scale={scale}
                   range={range}
                   px={px}
+                  visible={[rowWindow.left - stickyWidth, rowWindow.right]}
                   todayX={todayX}
                   messages={messages}
                 />
@@ -365,25 +366,41 @@ interface TimelineScaleProps {
   scale: Scale;
   range: DayRange;
   px: number;
+  /** Timeline x range (px) to render header cells for. */
+  visible: readonly [number, number];
   todayX: number | undefined;
   messages: GanttMessages;
 }
 
 /** The visual date header. Hidden from assistive tech: every cell describes its own dates. */
-function TimelineScale({ scale, range, px, todayX, messages }: TimelineScaleProps): ReactElement {
+function TimelineScale({
+  scale,
+  range,
+  px,
+  visible,
+  todayX,
+  messages,
+}: TimelineScaleProps): ReactElement {
+  // Only the cells in the visible part of the timeline: a multi-year day view has thousands.
+  const [from, to] = visible;
   const cells = (list: Scale['top']): ReactNode =>
-    list.map((cell) => (
-      <div
-        key={cell.key}
-        className="rag-scale-cell"
-        style={{ left: (cell.start - range.start) * px, width: (cell.end - cell.start + 1) * px }}
-      >
-        <span className="rag-scale-label">{cell.label}</span>
-        {cell.sublabel === undefined ? null : (
-          <span className="rag-scale-sublabel">{cell.sublabel}</span>
-        )}
-      </div>
-    ));
+    list
+      .filter(
+        (cell) =>
+          (cell.end - range.start + 1) * px >= from && (cell.start - range.start) * px <= to,
+      )
+      .map((cell) => (
+        <div
+          key={cell.key}
+          className="rag-scale-cell"
+          style={{ left: (cell.start - range.start) * px, width: (cell.end - cell.start + 1) * px }}
+        >
+          <span className="rag-scale-label">{cell.label}</span>
+          {cell.sublabel === undefined ? null : (
+            <span className="rag-scale-sublabel">{cell.sublabel}</span>
+          )}
+        </div>
+      ));
   return (
     <div className="rag-scale" aria-hidden="true">
       <div className="rag-scale-row rag-scale-top">{cells(scale.top)}</div>
