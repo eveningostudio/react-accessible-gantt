@@ -269,7 +269,6 @@ describe('keyboard', () => {
   });
 });
 
-
 describe('pointer', () => {
   it('selects on click and activates on double click', async () => {
     const onSelect = vi.fn<(task: GanttTask) => void>();
