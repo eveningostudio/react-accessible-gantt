@@ -10,17 +10,31 @@ export interface Formatters {
   percent: Intl.NumberFormat;
   list: Intl.ListFormat;
   formatDay: (day: number) => string;
+  /** A date range, e.g. "3–7 Mar 2026", with days written as in `formatDay`. */
+  formatRange: (start: number, end: number) => string;
   formatPercent: (value: number) => string;
 }
 
 export function createFormatters(locale: string | undefined): Formatters {
   const date = dateFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' });
   const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
+  // Some locales' range patterns pad the day ("05–09 gen" in Italian) while single dates
+  // don't ("5 gen"): drop the padding so cells and descriptions read the same.
+  const padsDays = date
+    .formatToParts(toMs(4))
+    .some((p) => p.type === 'day' && p.value.startsWith('0'));
   return {
     date,
     percent,
     list: new Intl.ListFormat(locale, { type: 'conjunction' }),
     formatDay: (day) => date.format(toMs(day)),
+    formatRange: (start, end) =>
+      date
+        .formatRangeToParts(toMs(start), toMs(end))
+        .map((part) =>
+          part.type === 'day' && !padsDays ? part.value.replace(/^0(?=\d)/, '') : part.value,
+        )
+        .join(''),
     formatPercent: (value) => percent.format(value / 100),
   };
 }
@@ -54,7 +68,7 @@ export function describeTimeline(
   } else if (node.kind === 'milestone') {
     parts.push(messages.milestone, fmt.formatDay(node.start));
   } else {
-    parts.push(fmt.date.formatRange(toMs(node.start), toMs(node.end)));
+    parts.push(fmt.formatRange(node.start, node.end));
   }
   if (node.kind !== 'milestone' && node.progress !== undefined) {
     parts.push(messages.complete(fmt.formatPercent(node.progress)));
