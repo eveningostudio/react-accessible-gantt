@@ -11,7 +11,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { dependencyArrows } from './dependencies';
+import { dependencyArrows, dependencyLinks } from './dependencies';
 import { describeTimeline, type Formatters, isLate } from './describe';
 import { gridKeyAction } from './keyboard';
 import type { GanttMessages } from './messages';
@@ -215,9 +215,10 @@ export function Chart(props: ChartProps): ReactElement {
     rendered.push(focusRow);
   }
 
+  const links = useMemo(() => dependencyLinks(rows, indexById), [rows, indexById]);
   const arrows = useMemo(
     () =>
-      dependencyArrows(rows, indexById, {
+      dependencyArrows(rows, links, {
         rangeStart: range.start,
         pxPerDay: px,
         rowHeight,
@@ -225,7 +226,7 @@ export function Chart(props: ChartProps): ReactElement {
         first: rowWindow.first,
         last: rowWindow.last,
       }),
-    [rows, indexById, range.start, px, rowHeight, rowWindow.first, rowWindow.last],
+    [rows, links, range.start, px, rowHeight, rowWindow.first, rowWindow.last],
   );
 
   const weekendBg = weekendBackground(range, zoom, props.weekend);

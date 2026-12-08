@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dependencyArrows } from './dependencies';
+import { dependencyArrows, dependencyLinks } from './dependencies';
 import { buildTree, visibleRows } from './tree';
 import type { GanttTask } from './types';
 
@@ -15,7 +15,7 @@ const layout = {
 function arrows(tasks: GanttTask[], overrides: Partial<typeof layout> = {}) {
   const rows = visibleRows(buildTree(tasks).roots, new Set());
   const index = new Map(rows.map((r, i) => [r.node.task.id, i]));
-  return dependencyArrows(rows, index, { ...layout, ...overrides });
+  return dependencyArrows(rows, dependencyLinks(rows, index), { ...layout, ...overrides });
 }
 
 describe('dependencyArrows', () => {
@@ -70,5 +70,21 @@ describe('dependencyArrows', () => {
     ];
     expect(arrows(tasks, { first: 2, last: 3 }).map((a) => a.key)).toEqual(['c->d']);
     expect(arrows(tasks, { first: 1, last: 2 }).map((a) => a.key)).toEqual(['a->b', 'c->d']);
+  });
+
+  it('finds short and long links crossing a window of a large plan', () => {
+    const tasks: GanttTask[] = Array.from({ length: 300 }, (_, i) => ({
+      id: `t${i}`,
+      name: `T${i}`,
+      start: '1970-01-10',
+      end: '1970-01-10',
+      dependencies: i === 299 ? ['t0', 't298'] : i > 0 ? [`t${i - 1}`] : [],
+    }));
+    const keys = arrows(tasks, { first: 150, last: 160 }).map((a) => a.key);
+    // The chain links touching rows 150–160, plus t0->t299, which passes through them.
+    expect(keys).toHaveLength(13);
+    expect(keys).toContain('t149->t150');
+    expect(keys).toContain('t160->t161');
+    expect(keys).toContain('t0->t299');
   });
 });
