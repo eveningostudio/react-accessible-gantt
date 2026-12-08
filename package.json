@@ -110,10 +110,10 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mariantotolici/react-accessible-gantt.git"
+    "url": "git+https://github.com/eveningostudio/react-accessible-gantt.git"
   },
-  "homepage": "https://github.com/mariantotolici/react-accessible-gantt#readme",
+  "homepage": "https://github.com/eveningostudio/react-accessible-gantt#readme",
   "bugs": {
-    "url": "https://github.com/mariantotolici/react-accessible-gantt/issues"
+    "url": "https://github.com/eveningostudio/react-accessible-gantt/issues"
   }
 }

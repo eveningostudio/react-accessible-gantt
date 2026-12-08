@@ -1,6 +1,6 @@
 # react-accessible-gantt
 
-[![CI](https://github.com/mariantotolici/react-accessible-gantt/actions/workflows/ci.yml/badge.svg)](https://github.com/mariantotolici/react-accessible-gantt/actions/workflows/ci.yml)
+[![CI](https://github.com/eveningostudio/react-accessible-gantt/actions/workflows/ci.yml/badge.svg)](https://github.com/eveningostudio/react-accessible-gantt/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/react-accessible-gantt)](https://www.npmjs.com/package/react-accessible-gantt)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -8,7 +8,7 @@ A small Gantt chart for React that keyboard and screen reader users can actually
 It shows jobs, tasks, milestones, deadlines, dependencies and progress on a timeline,
 as the visual part of a project or job management app.
 
-**[Live Storybook](https://mariantotolici.github.io/react-accessible-gantt/)** · 6.9 kB JS + 2.9 kB CSS (min+gzip) · zero dependencies · MIT
+**[Live Storybook](https://eveningostudio.github.io/react-accessible-gantt/)** · 6.9 kB JS + 2.9 kB CSS (min+gzip) · zero dependencies · MIT
 
 ![Gantt chart with two jobs, their phases, milestones, dependency arrows and a today marker](docs/images/chart-light.png)
 
@@ -297,7 +297,7 @@ npm publish --access public
 ```
 
 `prepublishOnly` builds and checks the package first. Then, on npmjs.com, open the package →
-Settings → Trusted publishing → GitHub Actions, and enter user `mariantotolici`, repository
+Settings → Trusted publishing → GitHub Actions, and enter user `eveningostudio`, repository
 `react-accessible-gantt`, workflow `publish.yml`, environment `npm`, with `npm publish`
 allowed. From then on, releases go through the workflow.
 
