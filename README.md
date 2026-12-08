@@ -8,7 +8,7 @@ A small Gantt chart for React that keyboard and screen reader users can actually
 It shows jobs, tasks, milestones, deadlines, dependencies and progress on a timeline,
 as the visual part of a project or job management app.
 
-**[Live Storybook](https://eveningostudio.github.io/react-accessible-gantt/)** · 8.9 kB JS + 3.4 kB CSS (min+gzip) · zero dependencies · MIT
+**[Live Storybook](https://eveningostudio.github.io/react-accessible-gantt/)** · 9.5 kB JS + 3.7 kB CSS (min+gzip) · zero dependencies · MIT
 
 ![Gantt chart with two jobs, their phases, milestones, dependency arrows and a today marker](docs/images/chart-light.png)
 
@@ -26,6 +26,7 @@ the EU under the European Accessibility Act.
 - Progress bars, milestones, deadlines with a late marker, finish-to-start dependency arrows
 - Day, week and month zoom, today marker, shaded weekends
 - ARIA treegrid with full keyboard support, plus an optional plain table view
+- Optional critical path: the tasks that would delay their project, counted in working days
 - Optional date editing: drag to move or resize, Alt+arrows, or step buttons, with
   every change announced to screen readers
 - Virtualized rows and timeline header: under 800 DOM nodes at 100,000 rows (checked by a test)
@@ -141,6 +142,7 @@ shifts by a day around daylight saving changes.
 | `onToggle`            | `(task, expanded) => void`    |                 | Group expanded or collapsed.                                             |
 | `onDateChange`        | `(change) => void`            |                 | Turns on editing, see [Editing dates](#editing-dates).                   |
 | `canEdit`             | `(task) => boolean`           | all dated tasks | Which tasks can be edited when `onDateChange` is set.                    |
+| `criticalPath`        | `boolean`                     | `false`         | Highlights the critical path, see [Critical path](#critical-path).       |
 | `defaultCollapsedIds` | `string[]`                    |                 | Groups collapsed on first render.                                        |
 | `className`           | `string`                      |                 | Extra class on the root element.                                         |
 
@@ -200,6 +202,33 @@ After each change the new dates are announced through a polite live region, once
 come back in `tasks`. Groups take their dates from their children, so they are not
 editable themselves. See [ADR 6](docs/adr/0006-date-editing.md) for the reasoning.
 
+## Critical path
+
+`criticalPath` highlights the tasks and milestones that would delay the end of their
+project if they ended one working day later, and the dependency arrows between them.
+
+```tsx
+<Gantt label="Agency plan" tasks={tasks} criticalPath />
+```
+
+It works on the plan as it is, without rescheduling anything:
+
+- A task's latest finish is the day before its most constraining successor must start,
+  or, if nothing depends on it, the last day of its top-level group (the project).
+  Tasks outside any group are measured against the end of the whole plan, so an office
+  closure on its own row is not critical.
+- Float counts working days only, with the weekend of the `locale`: a task ending on
+  Friday followed by one starting on Monday is a tight hand-over. Public holidays are
+  not known to the chart.
+- A float of zero or less is critical, so a violated dependency (a successor starting
+  before its predecessor ends) is highlighted too.
+- Groups are never critical themselves; their dates come from their children.
+
+Critical bars get a double border on an orange track, milestones a ring, arrows a
+thicker orange line, and each description and table row says "critical path", so the
+highlight never depends on color alone. It updates as dates are edited. See
+[ADR 7](docs/adr/0007-critical-path.md) for the reasoning.
+
 ## Accessibility
 
 **Structure.** The chart follows the [WAI-ARIA treegrid pattern](https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/).
@@ -220,8 +249,8 @@ any assistive technology.
 
 **WCAG 2.2 AA details**
 
-- 1.4.1 Use of color: late tasks have a dashed border and a deadline flag, milestones are diamonds, not just colors.
-- 1.4.3 / 1.4.11 Contrast, in both themes: text ≥ 4.5:1; bar outlines, milestones, markers and arrows ≥ 3:1 against the background; progress fill ≥ 3:1 against the unfilled part of the bar.
+- 1.4.1 Use of color: late tasks have a dashed border and a deadline flag, milestones are diamonds, critical tasks a double border or ring and the words "critical path", not just colors.
+- 1.4.3 / 1.4.11 Contrast, in both themes: text ≥ 4.5:1; bar outlines, milestones, markers and arrows ≥ 3:1 against the background and the weekend shading; progress fill ≥ 3:1 against the unfilled part of the bar. A unit test computes these ratios from `styles.css`.
 - 1.4.10 Reflow: the `columns` prop hides the date columns on narrow screens.
 - 2.1.1 Keyboard: everything works without a mouse; the table view's scroll region is focusable.
 - 2.4.7 Focus visible: a 2px focus ring, drawn around the bar for timeline cells.
@@ -232,8 +261,8 @@ any assistive technology.
 - Forced colors: bars, milestones and markers use system colors in Windows High Contrast.
 
 **How it is tested.** axe-core runs on every Storybook story and on the component in
-ten configurations (light, dark, each zoom, table, empty, Italian, after keyboard
-interaction, with the editing buttons showing). Keyboard, pointer dragging, focus and
+thirteen configurations (light, dark, each zoom, table, empty, Italian, critical path
+in light, dark and table, after keyboard interaction, with the editing buttons showing). Keyboard, pointer dragging, focus and
 scroll position are tested in a real Chromium browser, and a test keeps the DOM under
 800 nodes at 100,000 rows. Manual testing with NVDA, JAWS and VoiceOver is on the roadmap.
 
@@ -262,6 +291,7 @@ overrides them without specificity tricks. Set custom properties on `.rag` or an
 | `--rag-bar`, `--rag-bar-track`                      | Task bars                                    |
 | `--rag-group`, `--rag-group-track`                  | Group bars                                   |
 | `--rag-milestone`, `--rag-late`, `--rag-dependency` | Milestones, deadlines and late tasks, arrows |
+| `--rag-critical`, `--rag-critical-track`            | Critical path border and arrows, its track   |
 | `--rag-today`, `--rag-today-fg`                     | Today line and badge                         |
 | `--rag-height`, `--rag-radius`                      | Maximum height, corner radius                |
 
@@ -286,8 +316,8 @@ and lists ("A and B") are formatted by `Intl` in the given locale.
 
 | File         | min + gzip |
 | ------------ | ---------- |
-| JavaScript   | 8.9 kB     |
-| `styles.css` | 3.4 kB     |
+| JavaScript   | 9.5 kB     |
+| `styles.css` | 3.7 kB     |
 
 Measured with [size-limit](https://github.com/ai/size-limit) in CI, which fails above
 15 kB of JS or 4 kB of CSS. React is a peer dependency; there are no other dependencies.
@@ -375,14 +405,14 @@ Recorded in [`docs/adr`](docs/adr):
 4. [Theming with CSS custom properties in a cascade layer](docs/adr/0004-css-theming.md)
 5. [oxlint instead of ESLint](docs/adr/0005-oxlint.md)
 6. [Date editing: reported, not applied](docs/adr/0006-date-editing.md)
+7. [Critical path on the plan as it is](docs/adr/0007-critical-path.md)
 
 ## Roadmap
 
 - Manual screen reader testing (NVDA, JAWS, VoiceOver) and fixes
-- Critical path highlighting
 - Planned versus actual dates (baselines)
 - Start-to-start and finish-to-finish dependencies
-- Quarter zoom, custom non-working days
+- Quarter zoom, custom non-working days (also for the critical path)
 - Auto-scroll while dragging a bar near the edge of the chart
 
 ## License
