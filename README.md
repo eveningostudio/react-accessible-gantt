@@ -8,7 +8,7 @@ A small Gantt chart for React that keyboard and screen reader users can actually
 It shows jobs, tasks, milestones, deadlines, dependencies and progress on a timeline,
 as the visual part of a project or job management app.
 
-**[Live Storybook](https://eveningostudio.github.io/react-accessible-gantt/)** · 7.3 kB JS + 3.0 kB CSS (min+gzip) · zero dependencies · MIT
+**[Live Storybook](https://eveningostudio.github.io/react-accessible-gantt/)** · 8.9 kB JS + 3.4 kB CSS (min+gzip) · zero dependencies · MIT
 
 ![Gantt chart with two jobs, their phases, milestones, dependency arrows and a today marker](docs/images/chart-light.png)
 
@@ -26,7 +26,9 @@ the EU under the European Accessibility Act.
 - Progress bars, milestones, deadlines with a late marker, finish-to-start dependency arrows
 - Day, week and month zoom, today marker, shaded weekends
 - ARIA treegrid with full keyboard support, plus an optional plain table view
-- Row virtualization: only the visible rows are in the DOM (tested with 12,000 rows)
+- Optional date editing: drag to move or resize, Alt+arrows, or step buttons, with
+  every change announced to screen readers
+- Virtualized rows and timeline header: under 800 DOM nodes at 100,000 rows (checked by a test)
 - Locale-aware dates and numbers with `Intl`, week start and weekend from the locale
 - UI strings in English, Italian, German, French and Spanish, or your own
 - Light, dark and automatic themes; colors, fonts and sizes through CSS custom properties
@@ -137,6 +139,8 @@ shifts by a day around daylight saving changes.
 | `onSelect`            | `(task) => void`              |                 | Row selected with a click or Space.                                      |
 | `onActivate`          | `(task) => void`              |                 | Row activated with a double click or Enter, e.g. to open a detail panel. |
 | `onToggle`            | `(task, expanded) => void`    |                 | Group expanded or collapsed.                                             |
+| `onDateChange`        | `(change) => void`            |                 | Turns on editing, see [Editing dates](#editing-dates).                   |
+| `canEdit`             | `(task) => boolean`           | all dated tasks | Which tasks can be edited when `onDateChange` is set.                    |
 | `defaultCollapsedIds` | `string[]`                    |                 | Groups collapsed on first render.                                        |
 | `className`           | `string`                      |                 | Extra class on the root element.                                         |
 
@@ -155,11 +159,46 @@ The chart is one Tab stop. Inside it:
 | Page Up / Page Down         | Up / down one screen                                                           |
 | Space                       | Select the row (`onSelect`)                                                    |
 | Enter                       | Activate the row (`onActivate`)                                                |
+| Alt+← / Alt+→               | Move the task a day earlier / later (with `onDateChange`)                      |
+| Alt+Shift+← / Alt+Shift+→   | End the task a day earlier / later (with `onDateChange`)                       |
 
 The focused cell is always scrolled into view, below the sticky header and to the right
 of the sticky columns. In the timeline column the chart scrolls horizontally to the bar.
 
 ![Keyboard focus on a late task in the day zoom](docs/images/day-zoom-focus.png)
+
+## Editing dates
+
+Pass `onDateChange` and tasks and milestones become editable. The chart never changes
+`tasks` itself: it reports the new dates and you decide what to store, so validation,
+undo and moving dependent tasks stay in your code.
+
+```tsx
+const [tasks, setTasks] = useState(initialTasks);
+
+<Gantt
+  label="Agency plan"
+  tasks={tasks}
+  onDateChange={({ task, start, end }) =>
+    setTasks((all) => all.map((t) => (t.id === task.id ? { ...t, start, end } : t)))
+  }
+  canEdit={(task) => task.progress !== 100}
+/>;
+```
+
+`start` and `end` are ISO days (`YYYY-MM-DD`); for a milestone `end` equals `start`.
+There are three ways to edit, each in whole days:
+
+- **Pointer:** drag a bar to move it, or its first or last 8 pixels to change the start
+  or end. The new dates show next to the bar while dragging; Escape cancels.
+- **Keyboard:** Alt+←/→ moves the focused task, Alt+Shift+←/→ changes its end date.
+  The keys are added to the chart's description for screen readers.
+- **Step buttons:** the selected bar gets 24 × 24 px buttons to move it and to shorten
+  or lengthen it, so pointer users who can't drag have a way too (WCAG 2.5.7).
+
+After each change the new dates are announced through a polite live region, once they
+come back in `tasks`. Groups take their dates from their children, so they are not
+editable themselves. See [ADR 6](docs/adr/0006-date-editing.md) for the reasoning.
 
 ## Accessibility
 
@@ -242,8 +281,8 @@ and lists ("A and B") are formatted by `Intl` in the given locale.
 
 | File         | min + gzip |
 | ------------ | ---------- |
-| JavaScript   | 7.3 kB     |
-| `styles.css` | 3.0 kB     |
+| JavaScript   | 8.9 kB     |
+| `styles.css` | 3.4 kB     |
 
 Measured with [size-limit](https://github.com/ai/size-limit) in CI, which fails above
 15 kB of JS or 4 kB of CSS. React is a peer dependency; there are no other dependencies.
@@ -313,14 +352,16 @@ Recorded in [`docs/adr`](docs/adr):
 3. [Component tests in a real browser](docs/adr/0003-browser-tests.md)
 4. [Theming with CSS custom properties in a cascade layer](docs/adr/0004-css-theming.md)
 5. [oxlint instead of ESLint](docs/adr/0005-oxlint.md)
+6. [Date editing: reported, not applied](docs/adr/0006-date-editing.md)
 
 ## Roadmap
 
-- Move and resize bars with the pointer and the keyboard (with a non-drag alternative, WCAG 2.5.7)
 - Manual screen reader testing (NVDA, JAWS, VoiceOver) and fixes
+- Critical path highlighting
+- Planned versus actual dates (baselines)
 - Start-to-start and finish-to-finish dependencies
 - Quarter zoom, custom non-working days
-- Column virtualization for multi-year day views
+- Auto-scroll while dragging a bar near the edge of the chart
 
 ## License
 
