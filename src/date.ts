@@ -15,12 +15,25 @@ function fromParts(year: number, monthIndex: number, date: number): number {
   return Math.round(d.getTime() / MS_PER_DAY);
 }
 
+// Plans repeat the same few hundred dates, and the tree is rebuilt on every edit:
+// remember parsed strings (bounded, so odd inputs can't grow it forever).
+const parsed = new Map<string, number | undefined>();
+const PARSED_LIMIT = 20_000;
+
 /** Converts a date input to a day number, or `undefined` if it is not a valid calendar date. */
 export function toDay(input: DateInput): number | undefined {
   if (input instanceof Date) {
     if (Number.isNaN(input.getTime())) return undefined;
     return fromParts(input.getFullYear(), input.getMonth(), input.getDate());
   }
+  if (parsed.has(input)) return parsed.get(input);
+  const day = parseIsoDay(input);
+  if (parsed.size >= PARSED_LIMIT) parsed.clear();
+  parsed.set(input, day);
+  return day;
+}
+
+function parseIsoDay(input: string): number | undefined {
   const match = ISO_DATE.exec(input);
   if (!match) return undefined;
   const year = Number(match[1]);

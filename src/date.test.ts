@@ -15,6 +15,13 @@ import {
 const d = (iso: string): number => toDay(iso) as number;
 
 describe('toDay', () => {
+  it('gives the same answer for a string it has seen before', () => {
+    expect(toDay('2026-02-30')).toBeUndefined();
+    expect(toDay('2026-02-30')).toBeUndefined();
+    expect(toDay('2026-03-02')).toBe(20514);
+    expect(toDay('2026-03-02')).toBe(20514);
+  });
+
   it('counts days from 1970-01-01', () => {
     expect(toDay('1970-01-01')).toBe(0);
     expect(toDay('1970-01-02')).toBe(1);
