@@ -109,6 +109,27 @@ describe('structure', () => {
     expect(grid()).toHaveAttribute('aria-rowcount', '1');
   });
 
+  it('keeps a Tab stop on an empty chart, which says why it is empty', async () => {
+    const { user, rerender } = renderGantt({ tasks: [] });
+    await user.tab();
+    expect(grid()).toHaveFocus();
+    expect(grid()).toHaveAccessibleDescription('No tasks');
+    await user.keyboard('{ArrowDown}{End}');
+    expect(grid()).toHaveFocus();
+    rerender(<Gantt label="Agency plan" tasks={projectTasks} today={TODAY} locale="en-GB" />);
+    expect(grid()).not.toHaveAttribute('tabindex');
+    expect(grid()).toHaveAccessibleDescription(/arrow keys/);
+  });
+
+  it('puts words behind the dash in empty Progress cells', () => {
+    renderGantt();
+    const [milestone, task] = ['Design sign-off', 'Accessibility audit'].map(
+      (name) => within(rowOf(name)).getAllByRole('gridcell')[2],
+    );
+    expect(milestone).toHaveTextContent(/^—Milestone$/);
+    expect(task).toHaveTextContent(/^—No progress$/);
+  });
+
   it('describes the keyboard interaction', () => {
     renderGantt();
     expect(grid()).toHaveAccessibleDescription(/arrow keys/);

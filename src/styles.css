@@ -194,7 +194,8 @@
     outline: none;
   }
 
-  .rag-cell:focus-visible {
+  .rag-cell:focus-visible,
+  .rag-grid:focus-visible {
     outline: 2px solid var(--rag-focus);
     outline-offset: -2px;
   }
@@ -694,6 +695,7 @@
     }
 
     .rag-cell:focus-visible,
+    .rag-grid:focus-visible,
     .rag-col-timeline:focus-visible .rag-bar,
     .rag-col-timeline:focus-visible .rag-milestone {
       outline-color: Highlight;

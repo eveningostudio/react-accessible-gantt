@@ -99,6 +99,7 @@ export function Chart(props: ChartProps): ReactElement {
   const { rows, tree, label, zoom, range, scale, messages, columns, rowHeight, collapsed } = props;
   const px = PX_PER_DAY[zoom];
   const helpId = useId();
+  const emptyId = useId();
   const markerId = `rag-arrow-${helpId.replace(/[^\w-]/g, '')}`;
   const scrollerRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
@@ -422,8 +423,11 @@ export function Chart(props: ChartProps): ReactElement {
           role="treegrid"
           className="rag-grid"
           aria-label={label}
-          aria-describedby={helpId}
+          // With no rows there is no cell to focus: the grid takes the Tab stop instead
+          // and says why it is empty.
+          aria-describedby={rows.length === 0 ? emptyId : helpId}
           aria-rowcount={rows.length + 1}
+          tabIndex={rows.length === 0 ? 0 : undefined}
           onKeyDown={onKeyDown}
           onFocus={onFocus}
           onClick={onClick}
@@ -566,7 +570,11 @@ export function Chart(props: ChartProps): ReactElement {
           {announcement}
         </div>
       ) : null}
-      {rows.length === 0 ? <p className="rag-empty">{messages.noTasks}</p> : null}
+      {rows.length === 0 ? (
+        <p id={emptyId} className="rag-empty">
+          {messages.noTasks}
+        </p>
+      ) : null}
     </>
   );
 }
@@ -685,8 +693,14 @@ const GanttRow = memo(function GanttRow(props: GanttRowProps): ReactElement {
       case 'end':
         return node.end === undefined ? missing : fmt.formatDay(node.end);
       case 'progress':
+        // A dash on screen, and words for screen readers, which may skip a lone dash.
         return node.kind === 'milestone' || node.progress === undefined ? (
-          <span aria-hidden="true">—</span>
+          <>
+            <span aria-hidden="true">—</span>
+            <span className="rag-sr-only">
+              {node.kind === 'milestone' ? messages.milestone : messages.noProgress}
+            </span>
+          </>
         ) : (
           fmt.formatPercent(node.progress)
         );

@@ -81,9 +81,10 @@ screen reader chooses. Extra words are fine; missing or wrong information is a f
 7. **Timeline in words.** On the timeline cell of "UX and wireframes", hears "UX and
    wireframes, 5–13 Mar 2026, 100% complete, after Discovery workshop". On "Accessibility
    audit", hears "deadline 15 Apr 2026, past the deadline".
-8. **Milestones.** Timeline of "Design sign-off" says "Milestone, 16 Mar 2026". Its End
-   and Progress cells are empty: note what is said (silence, "blank", a dash). Anything
-   that sounds like a value is a fail.
+8. **Milestones and missing progress.** Timeline of "Design sign-off" says "Milestone,
+   16 Mar 2026"; its End cell says "16 Mar 2026" and its Progress cell "Milestone". The
+   Progress cell of "Accessibility audit" says "No progress". A dash read aloud before
+   these words is acceptable; silence or "blank" is a fail.
 9. **Home, End, Ctrl+Home, Ctrl+End, Page Up, Page Down** move as the README's keyboard
    table says, and the new cell is announced each time. On macOS try ⌘ instead of Ctrl.
 10. **Position in large plans** (`gantt--large-plan`). Ctrl+End, then query the
@@ -140,9 +141,8 @@ screen reader chooses. Extra words are fine; missing or wrong information is a f
     pronunciation if an Italian voice is installed ("5 mar 2026", "Usa le frecce…").
 27. **No dates** (`gantt--without-dates`). The timeline of an undated task says "No
     dates".
-28. **Empty** (`gantt--empty`). With nothing to focus, Tab skips the chart. In browse
-    mode (VoiceOver: VO+arrows) hears the grid "New project" and "No tasks". Note
-    whether the grid is reported as empty in a confusing way.
+28. **Empty** (`gantt--empty`). Tab focuses the whole chart (a focus ring around it).
+    Hears the grid "New project" and "No tasks". Arrow keys do nothing and Tab leaves.
 
 ### iOS VoiceOver (smoke test)
 
