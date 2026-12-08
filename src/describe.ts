@@ -61,6 +61,7 @@ export function describeTimeline(
   byId: ReadonlyMap<string, TreeNode>,
   messages: GanttMessages,
   fmt: Formatters,
+  critical = false,
 ): string {
   const parts = [node.task.name];
   if (node.start === undefined || node.end === undefined) {
@@ -77,5 +78,6 @@ export function describeTimeline(
   if (dependencies.length > 0) parts.push(messages.dependsOn(fmt.list.format(dependencies)));
   if (node.deadline !== undefined) parts.push(messages.deadline(fmt.formatDay(node.deadline)));
   if (isLate(node)) parts.push(messages.late);
+  if (critical) parts.push(messages.critical);
   return parts.join(', ');
 }

@@ -12,6 +12,8 @@ export interface GanttMessages {
   milestone: string;
   today: string;
   late: string;
+  /** Marks a task on the critical path, in its description and in the table view. */
+  critical: string;
   /** Instructions announced when the chart receives focus. */
   keyboardHelp: string;
   /** Week label in the week zoom header, e.g. "W12". */
@@ -48,6 +50,7 @@ export const messagesEn: GanttMessages = {
   milestone: 'Milestone',
   today: 'Today',
   late: 'past the deadline',
+  critical: 'critical path',
   keyboardHelp:
     'Use the arrow keys to move, Right and Left to expand and collapse groups, Enter to open, Space to select.',
   week: (week) => `W${week}`,
@@ -76,6 +79,7 @@ export const messagesIt: GanttMessages = {
   milestone: 'Milestone',
   today: 'Oggi',
   late: 'oltre la scadenza',
+  critical: 'percorso critico',
   keyboardHelp:
     'Usa le frecce per spostarti, freccia destra e sinistra per espandere e comprimere i gruppi, Invio per aprire, Spazio per selezionare.',
   week: (week) => `S${week}`,
@@ -105,6 +109,7 @@ export const messagesDe: GanttMessages = {
   milestone: 'Meilenstein',
   today: 'Heute',
   late: 'Frist überschritten',
+  critical: 'kritischer Pfad',
   keyboardHelp:
     'Mit den Pfeiltasten navigieren, Pfeil rechts und links zum Auf- und Zuklappen von Gruppen, Eingabetaste zum Öffnen, Leertaste zum Auswählen.',
   week: (week) => `KW ${week}`,
@@ -134,6 +139,7 @@ export const messagesFr: GanttMessages = {
   milestone: 'Jalon',
   today: 'Aujourd’hui',
   late: 'échéance dépassée',
+  critical: 'chemin critique',
   keyboardHelp:
     'Flèches pour se déplacer, flèches droite et gauche pour déplier et replier les groupes, Entrée pour ouvrir, Espace pour sélectionner.',
   week: (week) => `S${week}`,
@@ -163,6 +169,7 @@ export const messagesEs: GanttMessages = {
   milestone: 'Hito',
   today: 'Hoy',
   late: 'fecha límite superada',
+  critical: 'ruta crítica',
   keyboardHelp:
     'Usa las flechas para moverte, flecha derecha e izquierda para expandir y contraer grupos, Intro para abrir, Espacio para seleccionar.',
   week: (week) => `S${week}`,
