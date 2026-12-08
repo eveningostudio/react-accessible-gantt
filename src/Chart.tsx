@@ -31,7 +31,8 @@ export interface ColumnLayout {
 /** Inline style with CSS custom properties, typed without an assertion. */
 export type CustomProperties = CSSProperties & Record<`--${string}`, string>;
 
-const DATA_COLUMN_WIDTH: Record<DataColumn, number> = { start: 112, end: 112, progress: 96 };
+// Wide enough for the longest built-in header (Italian "Avanzamento"), checked by a test.
+const DATA_COLUMN_WIDTH: Record<DataColumn, number> = { start: 112, end: 112, progress: 112 };
 const MILESTONE_RADIUS = 10;
 const INDENT = 16;
 

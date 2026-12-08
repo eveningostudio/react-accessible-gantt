@@ -157,6 +157,7 @@
   .rag-col-start,
   .rag-col-end {
     justify-content: flex-end;
+    text-align: end;
     font-variant-numeric: tabular-nums;
     color: var(--rag-muted);
   }
@@ -218,7 +219,12 @@
   .rag-head .rag-cell {
     background: var(--rag-header-bg);
     font-weight: 600;
+    line-height: 1.2;
     color: var(--rag-fg);
+    /* Custom translations may be longer: wrap, and break a word only as a last resort,
+       rather than run into the next header. */
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .rag-timeline-head {

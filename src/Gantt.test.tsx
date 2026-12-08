@@ -2,7 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { Gantt, type GanttProps } from './Gantt';
-import { messagesIt } from './messages';
+import { messagesDe, messagesEn, messagesEs, messagesFr, messagesIt } from './messages';
 import { generateTasks, projectTasks, TODAY } from './stories/data';
 import type { GanttTask } from './types';
 import { expectNoAxeViolations } from './test/axe';
@@ -111,6 +111,35 @@ describe('structure', () => {
   it('describes the keyboard interaction', () => {
     renderGantt();
     expect(grid()).toHaveAccessibleDescription(/arrow keys/);
+  });
+});
+
+describe('column headers', () => {
+  it.each([
+    ['en-GB', messagesEn],
+    ['it-IT', messagesIt],
+    ['de-DE', messagesDe],
+    ['fr-FR', messagesFr],
+    ['es-ES', messagesEs],
+  ])('fit their columns in %s', (locale, messages) => {
+    renderGantt({ locale, messages });
+    // The text must stay inside the cell's padding box, or it runs into the next header.
+    const overflowing = screen
+      .getAllByRole('columnheader')
+      .slice(0, -1)
+      .filter((header) => {
+        const range = document.createRange();
+        range.selectNodeContents(header);
+        const text = range.getBoundingClientRect();
+        const cell = header.getBoundingClientRect();
+        const style = getComputedStyle(header);
+        return (
+          text.left < cell.left + parseFloat(style.paddingLeft) - 0.5 ||
+          text.right > cell.right - parseFloat(style.paddingRight) + 0.5
+        );
+      })
+      .map((header) => header.textContent);
+    expect(overflowing).toEqual([]);
   });
 });
 

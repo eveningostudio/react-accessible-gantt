@@ -8,7 +8,7 @@ A small Gantt chart for React that keyboard and screen reader users can actually
 It shows jobs, tasks, milestones, deadlines, dependencies and progress on a timeline,
 as the visual part of a project or job management app.
 
-**[Live Storybook](https://eveningostudio.github.io/react-accessible-gantt/)** · 6.9 kB JS + 2.9 kB CSS (min+gzip) · zero dependencies · MIT
+**[Live Storybook](https://eveningostudio.github.io/react-accessible-gantt/)** · 6.9 kB JS + 3.0 kB CSS (min+gzip) · zero dependencies · MIT
 
 ![Gantt chart with two jobs, their phases, milestones, dependency arrows and a today marker](docs/images/chart-light.png)
 
@@ -243,7 +243,7 @@ and lists ("A and B") are formatted by `Intl` in the given locale.
 | File         | min + gzip |
 | ------------ | ---------- |
 | JavaScript   | 6.9 kB     |
-| `styles.css` | 2.9 kB     |
+| `styles.css` | 3.0 kB     |
 
 Measured with [size-limit](https://github.com/ai/size-limit) in CI, which fails above
 15 kB of JS or 4 kB of CSS. React is a peer dependency; there are no other dependencies.
