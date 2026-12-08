@@ -25,7 +25,16 @@
         "allow": ["**/*.css"]
       }
     ],
-    "jsx-a11y/prefer-tag-over-role": "off"
+    "jsx-a11y/prefer-tag-over-role": "off",
+    "typescript/consistent-return": "off"
   },
-  "ignorePatterns": ["dist", "storybook-static", "coverage"]
+  "ignorePatterns": ["dist", "storybook-static", "coverage"],
+  "overrides": [
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx", "**/*.stories.tsx"],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    }
+  ]
 }

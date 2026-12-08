@@ -16,7 +16,7 @@ describe('localeWeekStart', () => {
 
 describe('localeWeekend', () => {
   it('returns Saturday and Sunday for European locales', () => {
-    expect(localeWeekend('fr-FR').toSorted()).toEqual([0, 6]);
+    expect(localeWeekend('fr-FR').toSorted((a, b) => a - b)).toEqual([0, 6]);
   });
 });
 
