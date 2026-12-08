@@ -27,6 +27,8 @@
     --rag-group-track: #8c959f;
     --rag-milestone: #8250df;
     --rag-late: #cf222e;
+    --rag-critical: #bc4c00;
+    --rag-critical-track: #ffd8b5;
     --rag-today: #cf222e;
     --rag-today-fg: #ffffff;
     --rag-dependency: #59636e;
@@ -56,6 +58,8 @@
     --rag-group-track: #6e7781;
     --rag-milestone: #ab7df8;
     --rag-late: #f85149;
+    --rag-critical: #f0883e;
+    --rag-critical-track: #4d2d12;
     --rag-today: #f85149;
     --rag-today-fg: #0d1117;
     --rag-dependency: #9198a1;
@@ -80,6 +84,8 @@
       --rag-group-track: #6e7781;
       --rag-milestone: #ab7df8;
       --rag-late: #f85149;
+      --rag-critical: #f0883e;
+      --rag-critical-track: #4d2d12;
       --rag-today: #f85149;
       --rag-today-fg: #0d1117;
       --rag-dependency: #9198a1;
@@ -330,6 +336,18 @@
     stroke-width: 1.5;
   }
 
+  /* Critical path: its own color plus a shape cue, so it is not conveyed by color alone
+     (WCAG 1.4.1): a double border on bars, a ring on milestones, thicker arrows. */
+  .rag-arrows .rag-arrow-critical {
+    stroke: var(--rag-critical);
+    stroke-width: 2.5;
+  }
+
+  .rag-arrows .rag-marker-critical path {
+    fill: var(--rag-critical);
+    stroke: none;
+  }
+
   .rag-col-timeline {
     position: relative;
     padding: 0;
@@ -367,6 +385,25 @@
 
   .rag-bar-group .rag-bar-progress {
     background: var(--rag-group);
+  }
+
+  .rag-row[data-critical] .rag-bar {
+    background: var(--rag-critical-track);
+  }
+
+  /* A late task keeps its dashed border: lateness matters more than the path. */
+  .rag-row[data-critical] .rag-bar:not([data-late]) {
+    border: 4px double var(--rag-critical);
+  }
+
+  .rag-row[data-critical] .rag-bar-progress {
+    background: var(--rag-critical);
+  }
+
+  .rag-row[data-critical] .rag-milestone {
+    background: var(--rag-critical);
+    outline: 2px solid var(--rag-critical);
+    outline-offset: 2px;
   }
 
   /* Late: color plus a dashed border, so it is not conveyed by color alone (WCAG 1.4.1). */
@@ -581,6 +618,10 @@
     border-radius: 999px;
   }
 
+  .rag-table-critical {
+    border-color: var(--rag-critical);
+  }
+
   .rag-table-late {
     font-weight: 600;
     color: var(--rag-late);
@@ -632,6 +673,18 @@
 
     .rag-arrows {
       color: GrayText;
+    }
+
+    .rag-arrows .rag-arrow-critical {
+      stroke: CanvasText;
+    }
+
+    .rag-arrows .rag-marker-critical path {
+      fill: CanvasText;
+    }
+
+    .rag-row[data-critical] .rag-milestone {
+      outline-color: CanvasText;
     }
 
     .rag-row[aria-selected='true'] > .rag-col-name {

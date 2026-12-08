@@ -10,10 +10,19 @@ export interface TableViewProps {
   label: string;
   messages: GanttMessages;
   fmt: Formatters;
+  /** Ids of tasks on the critical path, when it is shown. */
+  critical: ReadonlySet<string> | undefined;
 }
 
 /** The same data as a plain, static HTML table: the simplest structure for assistive tech. */
-export function TableView({ tree, rows, label, messages, fmt }: TableViewProps): ReactElement {
+export function TableView({
+  tree,
+  rows,
+  label,
+  messages,
+  fmt,
+  critical,
+}: TableViewProps): ReactElement {
   const captionId = useId();
   const day = (value: number | undefined): string =>
     value === undefined ? '' : fmt.formatDay(value);
@@ -45,6 +54,9 @@ export function TableView({ tree, rows, label, messages, fmt }: TableViewProps):
                 {node.task.name}
                 {node.kind === 'milestone' ? (
                   <span className="rag-table-badge">{messages.milestone}</span>
+                ) : null}
+                {critical?.has(node.task.id) ? (
+                  <span className="rag-table-badge rag-table-critical">{messages.critical}</span>
                 ) : null}
                 {node.parent ? (
                   <span className="rag-sr-only">, {messages.inGroup(node.parent.task.name)}</span>

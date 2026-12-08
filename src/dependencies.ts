@@ -1,9 +1,12 @@
+import { isCriticalLink } from './critical';
 import type { Row } from './tree';
 
 export interface Arrow {
   key: string;
   /** SVG path data. */
   d: string;
+  /** Both ends are on the critical path, with no gap between them. */
+  critical: boolean;
 }
 
 /** A finish-to-start dependency between two visible rows. */
@@ -33,6 +36,10 @@ export interface ArrowLayout {
   /** Only arrows touching rows `first`…`last` are returned (virtualization). */
   first: number;
   last: number;
+  /** Ids of critical tasks, to mark the arrows between them. */
+  critical?: ReadonlySet<string> | undefined;
+  /** Non-working weekdays (0 = Sunday): a gap of only these days is no gap. */
+  weekend?: ReadonlySet<number> | undefined;
 }
 
 const GAP = 8;
@@ -84,7 +91,8 @@ export function dependencyArrows(
   links: LinkIndex,
   layout: ArrowLayout,
 ): Arrow[] {
-  const { rangeStart, pxPerDay, rowHeight, milestoneRadius, first, last } = layout;
+  const { rangeStart, pxPerDay, rowHeight, milestoneRadius, first, last, critical, weekend } =
+    layout;
   const arrows: Arrow[] = [];
   const draw = (link: Link): void => {
     if (lower(link) < first || upper(link) > last) return;
@@ -112,7 +120,11 @@ export function dependencyArrows(
       const yMid = to > from ? to * rowHeight : (to + 1) * rowHeight;
       d = `M${x1} ${y1}H${x1 + GAP}V${yMid}H${x2 - GAP}V${y2}H${x2}`;
     }
-    arrows.push({ key: link.key, d });
+    arrows.push({
+      key: link.key,
+      d,
+      critical: critical ? isCriticalLink(critical, predecessor, successor, weekend) : false,
+    });
   };
 
   for (let i = firstFrom(links.short, first - SHORT_SPAN); i < links.short.length; i++) {

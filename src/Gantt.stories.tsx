@@ -89,6 +89,28 @@ export const German: Story = {
   args: { locale: 'de-DE', messages: messagesDe, label: 'Projektplan Frühjahr 2026', zoom: 'day' },
 };
 
+/**
+ * The tasks and milestones that would delay the end of their project if they ended a
+ * working day later: a double border, a ring on milestones, thicker arrows, and the
+ * words "critical path" in each description, so colour is never the only cue.
+ */
+export const CriticalPath: Story = { args: { criticalPath: true } };
+
+export const CriticalPathDark: Story = {
+  ...DarkTheme,
+  args: { theme: 'dark', criticalPath: true },
+};
+
+export const CriticalPathTable: Story = {
+  args: {
+    criticalPath: true,
+    view: 'table',
+    locale: 'it-IT',
+    messages: messagesIt,
+    label: 'Piano commesse, primavera 2026',
+  },
+};
+
 /** Weeks start on Sunday in the US locale. */
 export const UnitedStates: Story = { args: { locale: 'en-US', zoom: 'day' } };
 

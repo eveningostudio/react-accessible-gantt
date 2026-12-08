@@ -568,6 +568,58 @@ describe('table view', () => {
   });
 });
 
+const criticalRows = (container: HTMLElement) =>
+  [...container.querySelectorAll('.rag-row[data-critical] [role="rowheader"]')].map(
+    (cell) => cell.textContent,
+  );
+
+describe('critical path', () => {
+  it('is off by default', () => {
+    const { container } = renderGantt();
+    expect(container.querySelector('[data-critical]')).toBeNull();
+    expect(container.querySelector('.rag-arrow-critical')).toBeNull();
+    expect(timeline('Go live')).not.toHaveTextContent('critical path');
+  });
+
+  it('marks the tasks that would delay the end of their project, counting working days', () => {
+    const { container } = renderGantt({ criticalPath: true });
+    // Accessibility audit ends on a Friday and Go live is on the Monday after: no float.
+    expect(criticalRows(container)).toEqual([
+      expect.stringContaining('Accessibility audit'),
+      expect.stringContaining('Go live'),
+      expect.stringContaining('Data audit'),
+      expect.stringContaining('Data pipeline'),
+      expect.stringContaining('Client demo'),
+    ]);
+    // Groups and a closure outside any project are never critical.
+    expect(rowOf(/^Build/)).not.toHaveAttribute('data-critical');
+    expect(rowOf(/^Easter closure/)).not.toHaveAttribute('data-critical');
+  });
+
+  it('says so in the bar description, not with colour alone', () => {
+    renderGantt({ criticalPath: true });
+    expect(timeline('Go live')).toHaveTextContent(/, critical path$/);
+    expect(timeline('UX and wireframes')).not.toHaveTextContent('critical path');
+  });
+
+  it('highlights the arrows between critical tasks', () => {
+    const { container } = renderGantt({ criticalPath: true });
+    const critical = container.querySelectorAll('.rag-arrows path.rag-arrow-critical');
+    expect(critical.length).toBeGreaterThanOrEqual(3);
+    for (const path of critical) {
+      expect(path.getAttribute('marker-end')).toMatch(/-critical\)$/);
+    }
+    expect(
+      container.querySelectorAll('.rag-arrows path:not(.rag-arrow-critical)').length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('shows a badge in the table view, in the given language', () => {
+    renderGantt({ criticalPath: true, view: 'table', locale: 'it-IT', messages: messagesIt });
+    expect(screen.getAllByText('percorso critico')).toHaveLength(5);
+  });
+});
+
 describe('accessibility (axe, WCAG 2.2 AA)', () => {
   it.each([
     ['default', {}],
@@ -578,6 +630,9 @@ describe('accessibility (axe, WCAG 2.2 AA)', () => {
     ['dark table view', { view: 'table' as const, theme: 'dark' as const }],
     ['empty', { tasks: [] }],
     ['Italian', { locale: 'it-IT', messages: messagesIt }],
+    ['critical path', { criticalPath: true }],
+    ['dark critical path', { criticalPath: true, theme: 'dark' as const }],
+    ['critical path table', { criticalPath: true, view: 'table' as const }],
   ])('has no violations: %s', async (_, props) => {
     const { container } = renderGantt(props);
     await expectNoAxeViolations(container);

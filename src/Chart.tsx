@@ -61,6 +61,8 @@ export interface ChartProps {
   rowHeight: number;
   collapsed: ReadonlySet<string>;
   selectedId: string | null;
+  /** Ids of tasks on the critical path, when it is shown. */
+  critical?: ReadonlySet<string> | undefined;
   onToggle: (node: TreeNode, expand: boolean) => void;
   onSelect: (node: TreeNode) => void;
   onActivate: (node: TreeNode) => void;
@@ -366,6 +368,7 @@ export function Chart(props: ChartProps): ReactElement {
   }
 
   const links = useMemo(() => dependencyLinks(rows, indexById), [rows, indexById]);
+  const weekendDays = useMemo(() => new Set(props.weekend), [props.weekend]);
   const arrows = useMemo(
     () =>
       dependencyArrows(rows, links, {
@@ -375,8 +378,20 @@ export function Chart(props: ChartProps): ReactElement {
         milestoneRadius: MILESTONE_RADIUS,
         first: rowWindow.first,
         last: rowWindow.last,
+        critical: props.critical,
+        weekend: weekendDays,
       }),
-    [rows, links, range.start, px, rowHeight, rowWindow.first, rowWindow.last],
+    [
+      rows,
+      links,
+      range.start,
+      px,
+      rowHeight,
+      rowWindow.first,
+      rowWindow.last,
+      props.critical,
+      weekendDays,
+    ],
   );
 
   const weekendBg = weekendBackground(range, zoom, props.weekend);
@@ -462,6 +477,18 @@ export function Chart(props: ChartProps): ReactElement {
               >
                 <defs>
                   <marker
+                    id={`${markerId}-critical`}
+                    className="rag-marker-critical"
+                    viewBox="0 0 8 8"
+                    refX="7"
+                    refY="4"
+                    markerWidth="8"
+                    markerHeight="8"
+                    orient="auto"
+                  >
+                    <path d="M0 0L8 4L0 8z" />
+                  </marker>
+                  <marker
                     id={markerId}
                     viewBox="0 0 8 8"
                     refX="7"
@@ -474,7 +501,12 @@ export function Chart(props: ChartProps): ReactElement {
                   </marker>
                 </defs>
                 {arrows.map((arrow) => (
-                  <path key={arrow.key} d={arrow.d} markerEnd={`url(#${markerId})`} />
+                  <path
+                    key={arrow.key}
+                    d={arrow.d}
+                    className={arrow.critical ? 'rag-arrow-critical' : undefined}
+                    markerEnd={`url(#${markerId}${arrow.critical ? '-critical' : ''})`}
+                  />
                 ))}
               </svg>
             </div>
@@ -495,7 +527,14 @@ export function Chart(props: ChartProps): ReactElement {
                   tabCol={index === focusRow ? focusCol : -1}
                   expanded={!collapsed.has(id)}
                   selected={props.selectedId === id}
-                  description={describeTimeline(row.node, tree.byId, messages, props.fmt)}
+                  description={describeTimeline(
+                    row.node,
+                    tree.byId,
+                    messages,
+                    props.fmt,
+                    props.critical?.has(id) ?? false,
+                  )}
+                  critical={props.critical?.has(id) ?? false}
                   bar={barExtent(
                     dragged ? { ...row.node, start: dragged.start, end: dragged.end } : row.node,
                   )}
@@ -598,6 +637,8 @@ interface GanttRowProps {
   bar: [number, number] | undefined;
   /** The bar can be dragged and resized. */
   editable: boolean;
+  /** On the critical path. */
+  critical: boolean;
   /** Show the step buttons (selected, editable row). */
   controls: boolean;
   /** Dates shown next to the bar while it is dragged. */
@@ -680,6 +721,7 @@ const GanttRow = memo(function GanttRow(props: GanttRowProps): ReactElement {
       {...(isGroup ? { 'aria-expanded': props.expanded } : {})}
       data-kind={node.kind}
       data-editable={props.editable ? '' : undefined}
+      data-critical={props.critical ? '' : undefined}
       style={{ top: props.top }}
     >
       {keys.map((key, col) => (

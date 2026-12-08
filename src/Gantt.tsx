@@ -1,6 +1,7 @@
 import { type ReactElement, useMemo, useState } from 'react';
 import { Chart, type CustomProperties, type DataColumn } from './Chart';
 import { type DateInput, formatIsoDay, toDay, todayDay } from './date';
+import { criticalTasks } from './critical';
 import { createFormatters } from './describe';
 import { localeWeekend, localeWeekStart } from './locale';
 import { type GanttMessages, messagesEn } from './messages';
@@ -68,6 +69,11 @@ export interface GanttProps {
   onDateChange?: (change: GanttDateChange) => void;
   /** Which tasks can be edited when `onDateChange` is set. Default: all dated tasks and milestones. */
   canEdit?: (task: GanttTask) => boolean;
+  /**
+   * Highlights the critical path: the tasks and milestones that would delay the end of
+   * their top-level group if they ended later, and the arrows between them. Default `false`.
+   */
+  criticalPath?: boolean;
   /** Groups collapsed on first render. */
   defaultCollapsedIds?: readonly string[];
   /** Extra class on the root element. */
@@ -90,6 +96,10 @@ export function Gantt(props: GanttProps): ReactElement {
 
   const weekStartsOn = props.weekStartsOn ?? localeWeekStart(locale);
   const weekend = useMemo(() => localeWeekend(locale), [locale]);
+  const critical = useMemo(
+    () => (props.criticalPath ? criticalTasks(tree, weekend) : undefined),
+    [tree, props.criticalPath, weekend],
+  );
   const today =
     props.today === null ? undefined : props.today === undefined ? todayDay() : toDay(props.today);
 
@@ -142,7 +152,14 @@ export function Gantt(props: GanttProps): ReactElement {
       style={style}
     >
       {view === 'table' ? (
-        <TableView tree={tree} rows={rows} label={label} messages={messages} fmt={fmt} />
+        <TableView
+          tree={tree}
+          rows={rows}
+          label={label}
+          messages={messages}
+          fmt={fmt}
+          critical={critical}
+        />
       ) : (
         <Chart
           tree={tree}
@@ -159,6 +176,7 @@ export function Gantt(props: GanttProps): ReactElement {
           rowHeight={rowHeight}
           collapsed={collapsed}
           selectedId={selectedId}
+          critical={critical}
           onToggle={toggle}
           onSelect={select}
           onActivate={(node) => props.onActivate?.(node.task)}

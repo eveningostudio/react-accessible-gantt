@@ -25,7 +25,7 @@ describe('dependencyArrows', () => {
       { id: 'b', name: 'B', start: '1970-01-06', end: '1970-01-08', dependencies: ['a'] },
     ]);
     // A ends after day 2 → x = 30; B starts on day 5 → x = 50.
-    expect(result).toEqual([{ key: 'a->b', d: 'M30 20H38V60H50' }]);
+    expect(result).toEqual([{ key: 'a->b', d: 'M30 20H38V60H50', critical: false }]);
   });
 
   it('routes around when the successor starts right after the predecessor', () => {
