@@ -1,0 +1,11 @@
+@layer react-accessible-gantt {
+  .rag-root {
+    --rag-font: system-ui, sans-serif;
+    --rag-fg: #1a1a1a;
+    --rag-bg: #ffffff;
+
+    font-family: var(--rag-font);
+    color: var(--rag-fg);
+    background: var(--rag-bg);
+  }
+}
