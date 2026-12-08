@@ -264,7 +264,8 @@ any assistive technology.
 thirteen configurations (light, dark, each zoom, table, empty, Italian, critical path
 in light, dark and table, after keyboard interaction, with the editing buttons showing). Keyboard, pointer dragging, focus and
 scroll position are tested in a real Chromium browser, and a test keeps the DOM under
-800 nodes at 100,000 rows. Manual testing with NVDA, JAWS and VoiceOver is on the roadmap.
+800 nodes at 100,000 rows. Manual testing with NVDA, JAWS and VoiceOver follows the
+[screen reader test plan](docs/screen-reader-testing.md); results will be listed here.
 
 ## Theming
 
