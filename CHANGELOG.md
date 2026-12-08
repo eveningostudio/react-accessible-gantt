@@ -1,5 +1,11 @@
 # react-accessible-gantt
 
+## 0.1.1
+
+### Patch Changes
+
+- Fix the repository, issues and Storybook links, which pointed to the wrong GitHub account.
+
 ## 0.1.0
 
 ### Minor Changes
