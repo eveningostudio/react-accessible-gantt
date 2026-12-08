@@ -44,7 +44,8 @@ export function formatIsoDay(day: number): string {
 
 /** Today's local calendar date as a day number. */
 export function todayDay(): number {
-  return toDay(new Date()) as number;
+  const now = new Date();
+  return fromParts(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
 /** Day of the week: 0 = Sunday … 6 = Saturday. */
