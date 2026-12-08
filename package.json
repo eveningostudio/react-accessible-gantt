@@ -91,17 +91,18 @@
       "import": "{ Gantt }",
       "ignore": [
         "react",
-        "react-dom"
+        "react-dom",
+        "react/jsx-runtime"
       ],
-      "brotli": false,
-      "limit": "15 kB"
+      "limit": "15 kB",
+      "gzip": true
     },
     {
       "name": "CSS (gzip)",
       "path": "dist/styles.css",
       "rolldown": false,
-      "brotli": false,
-      "limit": "4 kB"
+      "limit": "4 kB",
+      "gzip": true
     }
   ],
   "repository": {
