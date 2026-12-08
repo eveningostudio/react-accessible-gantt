@@ -288,6 +288,19 @@ Versions and the changelog are managed with [Changesets](https://github.com/chan
 3. Create a GitHub release with the tag `vX.Y.Z`. The publish workflow checks the tag,
    runs every check and publishes with npm trusted publishing (no npm token stored).
 
+The very first version has to be published by hand, because npm only shows a
+package's trusted publishing settings once the package exists:
+
+```bash
+npm login
+npm publish --access public
+```
+
+`prepublishOnly` builds and checks the package first. Then, on npmjs.com, open the package →
+Settings → Trusted publishing → GitHub Actions, and enter user `mariantotolici`, repository
+`react-accessible-gantt`, workflow `publish.yml`, environment `npm`, with `npm publish`
+allowed. From then on, releases go through the workflow.
+
 Storybook is deployed to GitHub Pages on every push to `main`.
 
 ## Technical decisions

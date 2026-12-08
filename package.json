@@ -47,7 +47,8 @@
     "size": "size-limit",
     "check:package": "publint --strict && attw --pack . --profile esm-only --exclude-entrypoints ./styles.css",
     "changeset": "changeset",
-    "media": "npm run build-storybook && node scripts/capture-media.mjs"
+    "media": "npm run build-storybook && node scripts/capture-media.mjs",
+    "prepublishOnly": "npm run build && npm run check:package"
   },
   "peerDependencies": {
     "react": ">=18.3.0",

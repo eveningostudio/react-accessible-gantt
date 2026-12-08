@@ -3,8 +3,9 @@ name: Publish
 # Publishes to npm when a GitHub release is published, using npm trusted
 # publishing (OIDC): no npm token is stored in the repository, and npm adds
 # provenance to the package automatically.
-# One-time setup on npmjs.com: package settings → Trusted publisher → GitHub Actions,
-# this repository, workflow file `publish.yml`, environment `npm`.
+# One-time setup, after the first manual `npm publish` (npm shows these settings only for
+# existing packages): npmjs.com → package → Settings → Trusted publishing → GitHub Actions,
+# this repository, workflow file `publish.yml`, environment `npm`, `npm publish` allowed.
 on:
   release:
     types: [published]
