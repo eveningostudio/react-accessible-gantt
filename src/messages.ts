@@ -24,6 +24,15 @@ export interface GanttMessages {
   deadline: (date: string) => string;
   /** Parent group of a row in the table view, e.g. "in Website redesign". */
   inGroup: (name: string) => string;
+  /** Editing instructions, added to `keyboardHelp` when tasks can be edited. */
+  editHelp: string;
+  /** Tooltips of the step buttons shown next to the selected bar. */
+  moveEarlier: string;
+  moveLater: string;
+  shorten: string;
+  lengthen: string;
+  /** Announced after a task's dates change, e.g. "Design: 3–7 Mar 2026". `dates` is formatted. */
+  datesChanged: (name: string, dates: string) => string;
 }
 
 export const messagesEn: GanttMessages = {
@@ -46,6 +55,12 @@ export const messagesEn: GanttMessages = {
   dependsOn: (names) => `after ${names}`,
   deadline: (date) => `deadline ${date}`,
   inGroup: (name) => `in ${name}`,
+  editHelp: 'Alt+Left and Alt+Right move a task by one day; with Shift they change its end date.',
+  moveEarlier: 'Move earlier',
+  moveLater: 'Move later',
+  shorten: 'Shorten',
+  lengthen: 'Lengthen',
+  datesChanged: (name, dates) => `${name}: ${dates}`,
 };
 
 export const messagesIt: GanttMessages = {
@@ -68,6 +83,13 @@ export const messagesIt: GanttMessages = {
   dependsOn: (names) => `dopo ${names}`,
   deadline: (date) => `scadenza ${date}`,
   inGroup: (name) => `in ${name}`,
+  editHelp:
+    "Alt+Sinistra e Alt+Destra spostano un'attività di un giorno; con Maiusc ne cambiano la data di fine.",
+  moveEarlier: 'Anticipa',
+  moveLater: 'Posticipa',
+  shorten: 'Accorcia',
+  lengthen: 'Allunga',
+  datesChanged: (name, dates) => `${name}: ${dates}`,
 };
 
 export const messagesDe: GanttMessages = {
@@ -90,6 +112,13 @@ export const messagesDe: GanttMessages = {
   dependsOn: (names) => `nach ${names}`,
   deadline: (date) => `Frist ${date}`,
   inGroup: (name) => `in ${name}`,
+  editHelp:
+    'Alt+Links und Alt+Rechts verschieben eine Aufgabe um einen Tag; mit Umschalt ändern sie das Enddatum.',
+  moveEarlier: 'Früher',
+  moveLater: 'Später',
+  shorten: 'Verkürzen',
+  lengthen: 'Verlängern',
+  datesChanged: (name, dates) => `${name}: ${dates}`,
 };
 
 export const messagesFr: GanttMessages = {
@@ -112,6 +141,13 @@ export const messagesFr: GanttMessages = {
   dependsOn: (names) => `après ${names}`,
   deadline: (date) => `échéance ${date}`,
   inGroup: (name) => `dans ${name}`,
+  editHelp:
+    "Alt+Gauche et Alt+Droite déplacent une tâche d'un jour ; avec Maj, ils changent sa date de fin.",
+  moveEarlier: 'Avancer',
+  moveLater: 'Reculer',
+  shorten: 'Raccourcir',
+  lengthen: 'Allonger',
+  datesChanged: (name, dates) => `${name}: ${dates}`,
 };
 
 export const messagesEs: GanttMessages = {
@@ -134,4 +170,11 @@ export const messagesEs: GanttMessages = {
   dependsOn: (names) => `después de ${names}`,
   deadline: (date) => `fecha límite ${date}`,
   inGroup: (name) => `en ${name}`,
+  editHelp:
+    'Alt+Izquierda y Alt+Derecha mueven una tarea un día; con Mayús cambian su fecha de fin.',
+  moveEarlier: 'Adelantar',
+  moveLater: 'Retrasar',
+  shorten: 'Acortar',
+  lengthen: 'Alargar',
+  datesChanged: (name, dates) => `${name}: ${dates}`,
 };
