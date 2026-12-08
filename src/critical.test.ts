@@ -3,7 +3,8 @@ import { criticalTasks } from './critical';
 import { buildTree } from './tree';
 import type { GanttTask } from './types';
 
-const critical = (tasks: GanttTask[]) => [...criticalTasks(buildTree(tasks))].toSorted();
+const critical = (tasks: GanttTask[], weekend: number[] = []) =>
+  [...criticalTasks(buildTree(tasks), weekend)].toSorted();
 
 describe('criticalTasks', () => {
   it('follows the chain that ends last and skips tasks with float', () => {
@@ -126,5 +127,35 @@ describe('criticalTasks', () => {
     }));
     // Every task is on the same day, so every dependency is violated: all critical.
     expect(criticalTasks(buildTree(tasks)).size).toBe(50_000);
+  });
+
+  it('sees no float in a hand-over across the weekend', () => {
+    // A ends on Friday 6 March, B starts on Monday 9 March.
+    const tasks: GanttTask[] = [
+      { id: 'job', name: 'Job' },
+      { id: 'a', name: 'A', parentId: 'job', start: '2026-03-02', end: '2026-03-06' },
+      {
+        id: 'b',
+        name: 'B',
+        parentId: 'job',
+        start: '2026-03-09',
+        end: '2026-03-13',
+        dependencies: ['a'],
+      },
+    ];
+    expect(critical(tasks)).toEqual(['b']);
+    expect(critical(tasks, [6, 0])).toEqual(['a', 'b']);
+    // In a Friday–Saturday weekend, Sunday is a working day: A has a day of float.
+    expect(critical(tasks, [5, 6])).toEqual(['b']);
+  });
+
+  it('measures tasks outside any group against the end of the whole plan', () => {
+    expect(
+      critical([
+        { id: 'job', name: 'Job' },
+        { id: 'a', name: 'A', parentId: 'job', start: '2026-03-02', end: '2026-03-20' },
+        { id: 'closure', name: 'Office closed', start: '2026-03-05', end: '2026-03-06' },
+      ]),
+    ).toEqual(['a']);
   });
 });

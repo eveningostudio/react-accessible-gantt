@@ -1,17 +1,33 @@
+import { dayOfWeek } from './date';
 import type { Tree, TreeNode } from './tree';
+
+/** Working days in `from + 1 … to`, skipping `weekend` days (0 = Sunday). */
+function workingDaysAfter(from: number, to: number, weekend: ReadonlySet<number>): number {
+  if (to <= from) return to - from;
+  let count = 0;
+  // Whole weeks first, so long gaps stay cheap.
+  const weeks = Math.floor((to - from) / 7);
+  count += weeks * (7 - weekend.size);
+  for (let day = from + 1 + weeks * 7; day <= to; day++) {
+    if (!weekend.has(dayOfWeek(day))) count++;
+  }
+  return count;
+}
 
 /**
  * The critical path on the plan as it is (no rescheduling): the tasks and milestones
- * that would delay the end of their top-level group if they ended a day later.
+ * that would delay the end of their top-level group if they ended a working day later.
  *
  * Classic critical path method, backward pass only, in whole days. A task's latest
- * finish is the day before its earliest-constrained successor must start, or, without
- * successors, the last day of its top-level group (tasks outside any group count as one
- * group). Its float is latest finish minus
- * its end; a float of zero or less is critical (less means a dependency is already
- * violated). Groups are derived from their children and never critical themselves.
+ * finish is the day before its most constraining successor must start, or, without
+ * successors, the last day of its top-level group; tasks outside any group are measured
+ * against the end of the whole plan. Its float is the number of working days between its
+ * end and its latest finish, so a Friday-to-Monday hand-over has none. A float of zero or
+ * less is critical (less means a dependency is already violated). Groups are derived
+ * from their children and never critical themselves.
  */
-export function criticalTasks(tree: Tree): Set<string> {
+export function criticalTasks(tree: Tree, weekend: readonly number[] = []): Set<string> {
+  const weekendDays = new Set(weekend);
   // Schedulable nodes: dated tasks and milestones.
   const nodes: TreeNode[] = [];
   for (const node of tree.byId.values()) {
@@ -20,7 +36,8 @@ export function criticalTasks(tree: Tree): Set<string> {
     }
   }
 
-  // Last day of each top-level group. Tasks outside any group share one end.
+  // Last day of each top-level group; `undefined` stands for the whole plan, which is
+  // what tasks outside any group are measured against.
   const schedulable = new Set(nodes);
   const rootEnd = new Map<TreeNode | undefined, number>();
   const roots = new Map<TreeNode, TreeNode | undefined>();
@@ -30,6 +47,7 @@ export function criticalTasks(tree: Tree): Set<string> {
     roots.set(node, root);
     const end = node.end ?? -Infinity;
     if (end > (rootEnd.get(root) ?? -Infinity)) rootEnd.set(root, end);
+    if (end > (rootEnd.get(undefined) ?? -Infinity)) rootEnd.set(undefined, end);
   }
 
   const successors = new Map<TreeNode, TreeNode[]>();
@@ -80,7 +98,10 @@ export function criticalTasks(tree: Tree): Set<string> {
 
   const critical = new Set<string>();
   for (const node of nodes) {
-    if ((latestFinish.get(node) ?? Infinity) - (node.end ?? 0) <= 0) critical.add(node.task.id);
+    const finish = latestFinish.get(node);
+    if (finish !== undefined && workingDaysAfter(node.end ?? 0, finish, weekendDays) <= 0) {
+      critical.add(node.task.id);
+    }
   }
   return critical;
 }
@@ -90,13 +111,14 @@ export function isCriticalLink(
   critical: ReadonlySet<string>,
   predecessor: TreeNode,
   successor: TreeNode,
+  weekend: ReadonlySet<number> = new Set(),
 ): boolean {
   return (
     critical.has(predecessor.task.id) &&
     critical.has(successor.task.id) &&
     predecessor.end !== undefined &&
     successor.start !== undefined &&
-    // No gap: the successor starts the day after (or before) the predecessor ends.
-    successor.start - predecessor.end <= 1
+    // No working day between the predecessor's end and the successor's start.
+    workingDaysAfter(predecessor.end, successor.start - 1, weekend) <= 0
   );
 }
