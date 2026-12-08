@@ -272,16 +272,17 @@
     color: var(--rag-muted);
   }
 
+  /* In the month/year row, whose labels are left-aligned, so it rarely covers one. */
   .rag-today-badge {
     position: absolute;
-    bottom: 0;
+    top: 0.3rem;
     z-index: 1;
     padding: 0 0.25rem;
     font-size: 0.6875rem;
     font-weight: 600;
     color: var(--rag-today-fg);
     background: var(--rag-today);
-    border-radius: var(--rag-radius) var(--rag-radius) 0 0;
+    border-radius: var(--rag-radius);
     transform: translateX(-50%);
   }
 
